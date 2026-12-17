@@ -1,0 +1,54 @@
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#28251f;background:#f5f2eb;font-synthesis:none;line-height:1.5}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button,select,.upload-button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.upload-button:focus-within{outline:2px solid #986443;outline-offset:3px}
+.shell{max-width:1440px;margin:auto}
+header{height:76px;display:flex;align-items:center;gap:34px;padding:0 5%;border-bottom:1px solid #ded8cb;background:#faf8f3}
+.brand{display:flex;align-items:center;gap:10px;font-family:Georgia,serif;font-size:27px;letter-spacing:-1.5px}
+.brand-mark{display:grid;place-items:center;width:36px;height:36px;background:#332f26;color:#f5ead8;border-radius:50%;font-size:24px}
+nav{display:flex;gap:8px;margin-left:auto}
+nav button{border:0;background:transparent;padding:9px 15px;border-radius:30px;color:#6c6559}
+nav button.active{background:#e8e0d2;color:#30281e;font-weight:600}
+header select{border:1px solid #d8d0c2;border-radius:20px;padding:6px 10px;background:transparent;color:inherit}
+main{padding:42px 5% 64px}
+.intro{margin-bottom:28px}
+.eyebrow,.number,.mode{font-size:11px;font-weight:700;letter-spacing:1.8px;color:#806a53}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400}
+h1{font-size:clamp(42px,6vw,76px);letter-spacing:-3px;line-height:1.12;margin:8px 0}
+.intro p{color:#6f675c;font-size:16px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:22px;align-items:start}
+.panel{border:1px solid #ded6c8;background:#fffdf8;border-radius:22px;padding:24px;box-shadow:0 6px 25px #59482d09}
+.section-heading{display:flex;align-items:center;gap:12px;margin-bottom:17px}
+.section-heading h2{font-size:26px;letter-spacing:-.8px}
+.number{display:grid;place-items:center;border:1px solid #d9cbb7;border-radius:50%;height:31px;width:31px;letter-spacing:0}
+.uploads{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.upload-card{border:1px solid #e2d9cb;border-radius:14px;overflow:hidden;background:#faf6ef}
+.upload-img{height:142px;background:#e5d5c2;overflow:hidden}
+.upload-img img{width:100%;height:100%;object-fit:cover;object-position:center 27%}
+.upload-info{padding:12px;display:flex;flex-direction:column;align-items:start;gap:3px;min-width:0}
+.upload-info small{color:#776c5d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upload-button{position:relative;display:inline-block;border:1px solid #cbbca7;border-radius:20px;padding:5px 12px;font-size:13px;margin-top:5px;background:#fffdf8;overflow:hidden}
+.upload-button input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.settings{margin-top:24px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#665c50;font-weight:600}
+.field select,.field input{width:100%;height:40px;border:1px solid #dcd2c2;background:#fffdf8;color:#28251f;border-radius:9px;padding:6px 10px}
+.field input[type=color]{padding:4px}
+.primary{width:100%;margin-top:20px;border:0;border-radius:11px;background:#363127;color:#fff9ef;padding:13px 16px;font-weight:600;display:flex;justify-content:space-between}
+.primary:disabled{opacity:.6}
+.preview{position:relative;border-radius:15px;overflow:hidden;background:#e5d5c2;aspect-ratio:4/4.6}
+.preview img{width:100%;height:100%;object-fit:contain;display:block}
+.badge{position:absolute;top:12px;left:12px;background:#fff9efdc;border-radius:20px;padding:4px 10px;font-size:12px}
+.privacy{font-size:12px;color:#756b5e;margin-top:14px}
+.error{color:#a03428;font-size:14px;margin-top:12px}
+.results{margin-top:16px;border-top:1px solid #e3dacc;padding-top:12px}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.meters>div{border:1px solid #e3dacc;border-radius:12px;padding:10px 14px}
+.meters small,.meters strong{display:block}
+.meters strong{font:30px Georgia,serif}.meters i{font:13px Arial;color:#766d61}
+.tips{padding-left:22px;color:#554c40}
+@media(max-width:780px){header{gap:10px;padding:0 4%;height:64px}.brand{font-size:22px}.brand-mark{width:30px;height:30px}nav button{padding:7px 9px}main{padding:26px 4% 40px}.workspace{grid-template-columns:1fr}.panel{padding:17px}.upload-img{height:120px}}

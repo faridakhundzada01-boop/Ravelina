@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600" viewBox="0 0 480 600">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#e9d8c6"/><stop offset="1" stop-color="#bca18c"/></linearGradient>
+    <linearGradient id="skin"><stop stop-color="#a97659"/><stop offset=".5" stop-color="#d1a080"/><stop offset="1" stop-color="#986449"/></linearGradient>
+    <linearGradient id="cloth"><stop stop-color="#52483e"/><stop offset=".5" stop-color="#766554"/><stop offset="1" stop-color="#443a31"/></linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h480v600H0z"/>
+  <path fill="#f6e6d4" opacity=".28" d="M0 0h136L0 395zM480 70v530H330z"/>
+  <ellipse cx="245" cy="579" rx="130" ry="16" fill="#604737" opacity=".18"/>
+  <path fill="#3f3028" d="M192 119q-14-79 44-88 62-4 61 66l-11 58-83 3z"/>
+  <path fill="url(#skin)" d="M221 111l-3 34-30 18 51 48 53-49-37-21-2-35z"/>
+  <path fill="url(#skin)" d="M199 76q5-37 39-34 40 0 42 40l-6 27q-11 27-33 29-27-6-38-35z"/>
+  <path fill="#463329" d="M196 89q-5-55 42-57 45-2 51 50-25-4-46-29-12 25-47 36z"/>
+  <path fill="url(#skin)" d="M151 173q-20 22-30 74l-28 132q-5 19 6 34 11 7 19-9l39-106 24-92zM310 171q25 17 38 74l28 134q5 20-8 34-10 5-17-10l-39-109-23-91z"/>
+  <path fill="url(#cloth)" d="M193 149l-38 21-18 62 39 17 10-25-5 85-13 62q72 27 144 0l-12-64-4-83 12 25 39-18-20-60-40-23q-44 38-94 1z"/>
+  <path fill="none" stroke="#9a8771" opacity=".6" stroke-width="2" d="M194 153q43 46 91-1M185 278q54 15 114 0M173 366q70 20 135 0"/>
+  <path fill="#413b36" d="M169 367q69 23 141 0l-6 92-16 141h-48l-4-140-15 140h-49l-7-147z"/>
+  <path fill="none" stroke="#63584e" stroke-width="3" d="M235 395l1 65M178 390l7 181M293 390l-13 181"/>
+  <path fill="#fff" opacity=".08" filter="url(#grain)" d="M0 0h480v600H0z"/>
+</svg>

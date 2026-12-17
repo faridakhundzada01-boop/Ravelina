@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="az">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Farelina Local Preview</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="shell">
+<header><div class="brand"><span class="brand-mark">F</span> Farelina</div><nav>Yerli önizləmə</nav></header>
+<main><div class="intro"><div class="eyebrow">FARELINA / STUDIO</div><h1>Stil studiyası</h1><p>Şəkilləri seçin və yerli önizləməni yaradın.</p></div>
+<div class="workspace"><section class="panel">
+<div class="section-heading"><span class="number">01</span><h2>Şəkillər</h2></div>
+<div class="uploads">
+<div class="upload-card"><div class="upload-img"><img id="body-img" src="/figure.svg" alt="Bədən nümunəsi"></div><div class="upload-info"><strong>Bədən fotosu</strong><label class="upload-button">Şəkil seç<input id="body-file" type="file" accept="image/jpeg,image/png,image/webp"></label></div></div>
+<div class="upload-card"><div class="upload-img"><img id="cloth-img" src="/garment.svg" alt="Geyim nümunəsi"></div><div class="upload-info"><strong>Geyim şəkli</strong><label class="upload-button">Şəkil seç<input id="cloth-file" type="file" accept="image/jpeg,image/png,image/webp"></label></div></div>
+</div>
+<div class="section-heading settings"><span class="number">02</span><h2>Stil parametrləri</h2></div>
+<div class="fields">
+<label class="field">Məkan<select id="occasion"><option value="casual">Gündəlik</option><option value="office">Ofis</option><option value="party">Məclis</option><option value="sport">İdman</option></select></label>
+<label class="field">Hava<select id="weather"><option value="mild">Mülayim</option><option value="cold">Soyuq</option><option value="hot">İsti</option><option value="rainy">Yağışlı</option></select></label>
+<label class="field">Geyim növü<select id="type"><option value="top">Üst geyim</option><option value="outerwear">Üst palto</option><option value="dress">Don</option><option value="activewear">İdman geyimi</option></select></label>
+<label class="field">İstinad rəngi<input id="color" type="color" value="#d6c3ad"></label>
+</div>
+<button id="run" class="primary">Görünüşü yarat <span>↗</span></button><p id="error" role="alert" class="error"></p>
+<p class="privacy">Şəkillər brauzerdə işlənir.</p>
+</section><section class="panel output">
+<div class="section-heading"><span class="number">03</span><h2>Önizləmə</h2></div>
+<div class="preview"><img id="result-img" src="/figure.svg" alt="Görünüş"></div>
+<div id="results" class="results" hidden><div class="mode">Yerli rejim</div><div class="meters">
+<div><small>Stil balı</small><strong id="style-score"></strong></div>
+<div><small>Rəng uyğunluğu</small><strong id="harmony"></strong></div>
+</div></div><p class="privacy">Önizləmə və ballar təxminidir. Ölçü cədvəlini yoxlayın.</p>
+</section></div></main></div>
+<script src="/local.js"></script><script src="/preview.js"></script></body></html>
