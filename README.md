@@ -1,0 +1,55 @@
+# Farelina
+
+Virtual styling studio for Azerbaijan and Turkey. React/Vite provides the studio and insights views. FastAPI exposes try-on, scoring, recommendations and a 3D provider adapter.
+
+## Local development
+
+Install Node.js 22+ and Python 3.11+. In PowerShell, start the backend from the repository root.
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
+Copy-Item backend/.env.example backend/.env
+backend/.venv/Scripts/python.exe -m uvicorn backend.main:app --reload --port 8000
+```
+
+In a second terminal run the frontend.
+
+```powershell
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. API documentation is at http://localhost:8000/docs.
+
+## Docker
+
+```powershell
+docker compose up --build
+```
+
+Open http://localhost:8080. Stop with `docker compose down`.
+
+## Verification
+
+```powershell
+npm run build
+backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
+node scripts/smoke-test.mjs
+```
+
+If npm is unavailable, run `node scripts/preview-server.mjs` and open http://127.0.0.1:5174. This dependency-free preview runs entirely in the browser.
+
+## API and providers
+
+- `GET /health` returns service status.
+- `POST /api/tryon` accepts multipart `body` and `clothing` images plus `country`, `language`, `occasion`, `weather`, `age`, `garment_type` and `reference_color`. It returns a JPEG data URL, scores and fit notes.
+- `POST /api/score` accepts JSON with the same context and `garment_color` and returns heuristic scores.
+- `GET /api/recommendations` accepts `language`, `country`, `occasion` and `weather` query parameters.
+- `POST /api/three-d` accepts a multipart `image` and returns a GLB file.
+
+The default providers generate an illustrative image overlay and a textured curved 3D proxy. They do not perform model inference or measure garment fit. Scores use color and occasion heuristics.
+
+To connect an operator-controlled service, set `TRYON_PROVIDER=http`, `TRYON_API_URL` and `TRYON_API_KEY` in `backend/.env`. The adapter sends bearer authentication, multipart `body` and `clothing`, and JSON-encoded `context` as a form field. The service must return JPEG, PNG or WebP image bytes. For 3D, set `THREED_PROVIDER=http`, `THREED_API_URL` and `THREED_API_KEY`. This adapter sends multipart `image` and expects GLB bytes. For Docker, supply these variables to the backend service through your deployment's secret management.
+
+Uploads are limited to 5 MiB per image, JPEG/PNG/WebP, and 16 megapixels. Temporary files are closed after each request. External providers receive images when enabled. Before public deployment, add authentication, rate limiting, HTTPS, provider retention controls and monitoring. Set `CORS_ORIGINS` to the allowed browser origins.

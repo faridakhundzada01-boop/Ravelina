@@ -1,0 +1,157 @@
+import httpx
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.responses import JSONResponse, Response
+
+from backend.config import cors_origins
+from backend.models import (Country, Language, Occasion, Weather, ScoreRequest,
+                            ScoreResult, StyleContext, TryOnResult)
+from backend.services.images import average_hex, read_image
+from backend.services.scoring import score_style
+from backend.services.tryon_provider import get_tryon_provider
+from backend.services.three_d_provider import get_three_d_provider
+
+
+class BodyLimit:
+    """Bound multipart requests before the form parser can spool uploads to disk."""
+    def __init__(self, app, limit: int = 11 * 1024 * 1024):
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST":
+            return await self.app(scope, receive, send)
+        chunks, size = [], 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            size += len(chunk)
+            if size > self.limit:
+                return await JSONResponse({"detail": "Request too large"}, status_code=413)(scope, receive, send)
+            chunks.append(chunk)
+            if not message.get("more_body", False):
+                break
+        body = b"".join(chunks)
+        del chunks
+        delivered = False
+
+        async def replay():
+            nonlocal delivered
+            if not delivered:
+                delivered = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+
+app = FastAPI(title="Farelina API", version="1.0.0")
+app.add_middleware(BodyLimit)
+app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+
+@app.middleware("http")
+async def no_store(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+@app.post("/api/score", response_model=ScoreResult)
+async def score(request: ScoreRequest):
+    return score_style(request)
+
+
+@app.post("/api/three-d")
+async def three_d(image: UploadFile = File(...)):
+    try:
+        data = await read_image(image)
+        try:
+            model = await get_three_d_provider().generate(data)
+        except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
+            raise HTTPException(502, "3D provider unavailable") from exc
+        return Response(model, media_type="model/gltf-binary",
+                        headers={"Content-Disposition": 'attachment; filename="preview.glb"',
+                                 "Cache-Control": "no-store"})
+    finally:
+        await image.close()
+
+
+@app.post("/api/tryon", response_model=TryOnResult)
+async def tryon(
+    body: UploadFile = File(...), clothing: UploadFile = File(...),
+    country: Country = Form("AZ"), language: Language = Form("az"),
+    occasion: Occasion = Form("casual"), weather: Weather = Form("mild"),
+    age: int = Form(25, ge=1, le=120),
+    reference_color: str = Form("#d6c3ad"),
+    garment_type: str = Form("top"),
+):
+    try:
+        body_bytes = await read_image(body)
+        clothing_bytes = await read_image(clothing)
+        context = StyleContext(country=country, language=language, occasion=occasion, weather=weather, age=age)
+        try:
+            request = ScoreRequest(**context.model_dump(), garment_color=average_hex(clothing_bytes),
+                                   reference_color=reference_color, garment_type=garment_type)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid color or garment type") from exc
+        result = score_style(request)
+        try:
+            provider = get_tryon_provider()
+            preview = await provider.preview(body_bytes, clothing_bytes, context)
+        except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
+            raise HTTPException(502, "Try-on provider unavailable") from exc
+        return TryOnResult(**result.model_dump(), preview=preview, provider=provider.name)
+    finally:
+        await body.close()
+        await clothing.close()
+
+
+SUGGESTIONS = {
+    "az": {
+        "cold": "İsti qat və küləkdən qoruyan üst geyim seçin.",
+        "mild": "Yüngül qatlar temperatur dəyişməsinə uyğundur.",
+        "hot": "Nəfəs alan, yüngül parçalar seçin.",
+        "rainy": "Suya davamlı üst geyim seçin.",
+        "office": "Sadə rənglər və klassik biçimlər seçin.",
+        "party": "Bir vurğulu rəng və uyğun aksesuar sınayın.",
+        "sport": "Hərəkətə uyğun elastik geyim seçin.",
+        "casual": "Rahat biçimləri neytral rənglərlə birləşdirin.",
+    },
+    "tr": {
+        "cold": "Sıcak katmanlar ve rüzgâra dayanıklı dış giyim seçin.",
+        "mild": "Hafif katmanlar değişen sıcaklıklara uygundur.",
+        "hot": "Nefes alan hafif kumaşlar seçin.",
+        "rainy": "Suya dayanıklı dış giyim seçin.",
+        "office": "Sade renkler ve klasik kesimler seçin.",
+        "party": "Vurgu rengi ve uyumlu aksesuar deneyin.",
+        "sport": "Harekete uygun esnek giysiler seçin.",
+        "casual": "Rahat kesimleri nötr renklerle birleştirin.",
+    },
+    "en": {
+        "cold": "Choose warm layers and wind-resistant outerwear.",
+        "mild": "Light layers work well for changing temperatures.",
+        "hot": "Choose breathable, lightweight fabrics.",
+        "rainy": "Choose water-resistant outerwear.",
+        "office": "Try clean colors and classic cuts.",
+        "party": "Try an accent color and a coordinated accessory.",
+        "sport": "Choose stretch fabrics for movement.",
+        "casual": "Pair relaxed cuts with neutral colors.",
+    },
+}
+
+
+@app.get("/api/recommendations")
+async def recommendations(language: Language = "az", country: Country = "AZ",
+                          occasion: Occasion = "casual", weather: Weather = "mild"):
+    return {"country": country, "language": language,
+            "suggestions": [SUGGESTIONS[language][weather], SUGGESTIONS[language][occasion]]}
