@@ -141,7 +141,7 @@ def verify_access(page, width):
     }""", timeout=5000)
     page.emulate_media(reduced_motion="reduce")
     page.get_by_role("link", name="Continue to Studio as guest").click()
-    expect(page.get_by_role("heading", name="Style studio")).to_be_visible()
+    expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
 
 
 def verify(browser, width, height):
@@ -153,28 +153,103 @@ def verify(browser, width, height):
         page.goto(os.getenv("RAVELINA_TEST_URL", "http://localhost:8080"))
         verify_atelier(page, width)
         page.get_by_role("link", name="Try the studio").click()
-        expect(page.get_by_role("heading", name="Style studio")).to_be_visible()
-        assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "Horizontal overflow"
-        with page.expect_response(lambda response: "/api/tryon" in response.url) as response:
-            page.get_by_role("button", name="Create preview").click()
-        assert response.value.ok
-        expect(page.get_by_alt_text("Look preview")).to_have_attribute("src", type_pattern())
-        page.screenshot(path=f"artifacts/studio-{width}.png", full_page=True, animations="disabled")
-        page.get_by_role("button", name="Insights").click()
-        page.get_by_label("Occasion").select_option("office")
-        with page.expect_response(lambda response: "/api/score" in response.url) as response:
-            page.get_by_role("button", name="Score style").click()
-        assert response.value.ok
-        expect(page.get_by_text("Try clean colors and classic cuts.")).to_be_visible()
+        expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
+        verify_salon(page, width)
         verify_access(page, width)
         assert not errors, errors
     finally:
         page.close()
 
 
-def type_pattern():
-    import re
-    return re.compile(r"^data:image/jpeg;base64,")
+def verify_salon(page, width):
+    base = os.getenv("RAVELINA_TEST_URL", "http://localhost:8080").rstrip("/")
+    # Still exercise the Compose inference proxy, using only bundled fixtures.
+    photo = Path("public/atelier/jacket.webp")
+    fixture = dict(name="sample.webp", mimeType="image/webp", buffer=photo.read_bytes())
+    preview = page.request.post(base + "/api/tryon", multipart={"body": fixture, "clothing": fixture})
+    assert preview.ok and preview.json()["preview"].startswith("data:image/jpeg;base64,")
+    expect(page.locator(".salon nav a")).to_have_text(["Home", "My design", "Studio", "Analysis"])
+
+    def check(route):
+        expect(page.locator(".salon nav [aria-current]")).to_have_attribute("href", "/" + route)
+        expect(page.locator(".salon main .dark")).to_be_visible()
+        expect(page.locator(".salon main .paper")).to_be_visible()
+        expect(page.locator(".upload-card, .preview, .workspace, .shell")).to_have_count(0)
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), route
+        assert not page.locator(".salon").evaluate("el => el.getAnimations({subtree:true}).length")
+        page.screenshot(path=f"artifacts/{route}-{width}.png", full_page=True)
+
+    for path in ("studio", "analysis", "my-design"):
+        page.goto(base + "/" + path)
+        check(path)
+    expect(page.locator(".salon nav a")).to_have_text(["Ana səhifə", "Mənim dizaynım", "Studiya", "Təhlil"])
+    page.get_by_role("button", name="EN", exact=True).click()
+    for choice in (0, 1, 0):
+        page.locator(".portraits button").nth(choice).press("Enter")
+    expect(page.locator(".tags button").first).to_have_attribute("aria-pressed", "true")
+    page.locator(".tags button").nth(2).click()
+    for field, n in zip(page.locator(".measure-grid input").all(), (31, 172, 64, 90, 70, 94, 39, 79, 38), strict=True):
+        field.fill(str(n))
+    uploads = []
+    page.on("request", lambda r: uploads.append(True)
+            if "multipart" in r.headers.get("content-type", "") else None)
+    page.get_by_label("Front", exact=True).set_input_files(photo)
+    expect(page.locator(".views img")).to_have_count(1)
+    page.get_by_role("button", name="Remove · Front").click()
+    expect(page.locator(".views img")).to_have_count(0)
+    page.route("**/api/weather", lambda route: route.fulfill(json={
+        "place": "Baku, AZ", "day": "2026-01-01", "low": 6, "high": 12, "rain": 80, "wind": 25}))
+    page.get_by_label("City", exact=True).fill("Baku")
+    page.get_by_role("button", name="Forecast").click()
+    expect(page.get_by_role("status")).to_contain_text("80%")
+    page.context.grant_permissions(["geolocation"])
+    page.context.set_geolocation({"latitude": 40.377, "longitude": 49.892})
+    with page.expect_request("**/api/weather") as weather:
+        page.get_by_role("button", name="Locate me").click()
+    assert weather.value.post_data_json == {"latitude": 40.4, "longitude": 49.9}
+    expect(page.get_by_role("status")).to_contain_text("80%")
+    page.get_by_role("link", name="Enter studio").click()
+    expect(page).to_have_url(base + "/studio?lang=en")
+    stage = page.get_by_role("slider", name="Rotate mannequin")
+    stage.press("ArrowRight")
+    expect(stage).to_have_attribute("aria-valuenow", "22")
+    page.wait_for_function("document.querySelector('canvas').getContext('2d').getImageData(450,420,1,1).data[3] > 0")
+    standing = stage.screenshot()
+    page.get_by_role("button", name="Seated").click()
+    assert stage.screenshot() != standing
+    page.get_by_role("button", name="Walking").click()
+    page.get_by_role("button", name="Zoom in").click()
+    page.get_by_role("button", name="Product URL").click()
+    page.get_by_role("textbox", name="Product URL").fill("https://example.test/silk-burgundy-xl")
+    page.get_by_label("Brand", exact=True).fill("Atelier")
+    expect(page.get_by_label("Material", exact=True)).to_have_value("1")
+    page.get_by_role("button", name="Upload image").click()
+    page.get_by_label("Garment file").set_input_files(photo)
+    expect(page.locator(".file-slot img")).to_be_visible()
+    with page.expect_response("**/api/score") as score:
+        page.get_by_role("link", name="View analysis").click()
+    assert score.value.ok
+    expect(page).to_have_url(base + "/analysis?lang=en")
+    expect(page.locator(".look-index")).to_contain_text("Atelier · Silk · XL")
+    expect(page.locator(".look-index img")).to_be_visible()
+    expect(page.locator(".criteria button")).to_have_count(5)
+    page.get_by_role("button", name="Weather & climate").click()
+    expect(page.locator(".criteria p:visible")).to_contain_text("waterproof")
+    dial = page.get_by_role("meter")
+    before = dial.get_attribute("aria-valuenow")
+    page.get_by_label("Occasion").select_option(label="Evening")
+    expect(dial).not_to_have_attribute("aria-valuenow", before)
+    assert 0 <= int(dial.get_attribute("aria-valuenow")) <= 100
+    expect(page.locator(".breakdown")).to_contain_text("satin midi skirt")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.go_back()
+    expect(page.get_by_label("Brand", exact=True)).to_have_value("Atelier")
+    expect(page.get_by_role("button", name="Walking")).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("link", name="My design").click()
+    expect(page.get_by_label("Height", exact=True)).to_have_value("172")
+    assert not uploads, "Inner routes must keep photos in the browser"
+    page.unroute("**/api/weather")
 
 
 if __name__ == "__main__":

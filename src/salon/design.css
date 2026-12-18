@@ -1,0 +1,51 @@
+.salon .design-book { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.salon .style-sheet { display: flex; flex-direction: column; padding: var(--trim); justify-content: center; }
+.salon .style-sheet h1 { margin: 1.4rem 0; font-size: clamp(3rem,5.6vw,6.8rem); }
+.style-sheet p { color: var(--champagne); font-size: .95rem; }
+.portraits { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .88rem; margin: 1.3rem 0 2rem; }
+.portraits button { position: relative; height: clamp(19rem,42vh,40rem); overflow: hidden; }
+.portraits img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; transition: transform .9s var(--ease); }
+.portraits button:hover img { transform: scale(1.045); }
+.portraits .winner { grid-column: span 2; }
+.portraits span {
+  position: absolute; inset: auto 0 0; text-align: left; padding: 4rem 7% 1.25rem; font: 500 clamp(1.55rem,2.3vw,3.4rem) var(--display);
+  letter-spacing: -.05em; background: linear-gradient(transparent,#120a06ec);
+}
+.portraits span i { display: block; font-size: 1.1rem; color: var(--gold); }
+.portraits span svg { position: absolute; right: 7%; bottom: 1.7rem; }
+.style-sheet .sample { color: var(--gold); font-size: .64rem; }
+.tags { display: flex; gap: .65rem; margin-top: 1rem; }
+.salon .tags button { border: 1px solid var(--hairline); padding: .7rem .2rem; font-size: var(--fine); flex: 1; transition: background .35s; }
+.tags :is([aria-pressed=true],button:hover) { background: var(--gold); color: var(--ink); }
+.measure-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.35rem 1.6rem; }
+.measure-grid .entry span { position: absolute; right: .15rem; bottom: .5rem; pointer-events: none; font-size: .73rem; }
+.measure-grid .entry input { padding-right: 1.35rem; appearance: textfield; }
+.measure-grid input::-webkit-inner-spin-button { appearance: none; }
+.weather-form { margin: 1.65rem 0 1.2rem; }
+.city-line { display: flex; align-items: flex-end; gap: .65rem; margin-bottom: .8rem; }
+.city-line label { flex: 1; }
+.salon .city-line button { height: 2.55rem; border: 1px solid var(--rule); padding: 0 .85rem; display: flex; align-items: center; gap: .4rem; font-size: var(--fine); }
+.city-line button:hover { border-color: var(--oxblood); }
+.weather-form a { border-bottom: 1px solid; white-space: nowrap; }
+.weather-form p { color: var(--oxblood); font-size: .84rem; }
+.measurements h3 i { font-size: 1.2rem; color: var(--accent); }
+.views { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .55rem; text-align: center; font-size: .75rem; margin: 1rem 0 .6rem; }
+.views .file-slot { height: 7.4rem; margin-bottom: .38rem; }
+.views svg { height: 84%; width: 100%; color: var(--accent); }
+.views b { position: absolute; bottom: 1px; right: .35rem; font-size: 1rem; color: var(--accent); }
+@media (max-width: 70rem) {
+  .portraits span svg { display: none; }
+  .measure-grid { column-gap: .8rem; }
+  .city-line button { padding-inline: .45rem; }
+}
+@media (max-width: 56rem) {
+  .salon .design-book { grid-template-columns: minmax(0,1fr); }
+  .salon .style-sheet { padding-block: 2rem; }
+  .portraits { gap: .5rem; margin-bottom: 1.4rem; }
+  .portraits button { height: clamp(15rem,68vw,24rem); }
+  .tags { gap: .3rem; }
+  .salon .tags button, .measure-grid .entry { font-size: .71rem; }
+  .salon .city-line button { padding-inline: .45rem; font-size: .73rem; }
+  .views { gap: .32rem; }
+  .views .file-slot { height: 5.4rem; }
+}

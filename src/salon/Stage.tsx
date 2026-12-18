@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react'
+import { drawFigure } from './figure'
+import { limit, terms, valid, type Controls } from './model'
+
+const icons = [
+  'M12 7v7l-3 8m3-8 3 8M6 15l2-7 4-1 4 1 2 7',
+  'M8 7v8h9v7m-10-5h6m-8-6v6h4v5M9 8l3 4h5',
+  'M13 7l-3 7 4 3 2 5m-6-8-5 8M5 12l3-4 5-1 3 5h4',
+]
+
+export function Stage({look,set,t}: Controls) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [angle, rotate] = useState(12)
+  const [zoom, scale] = useState(1)
+  const drag = useRef(0)
+  const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), sway:0, velocity:0})
+  const {pose,weight,material,color,metrics} = look
+  useEffect(() => {
+    const m = motion.current
+    const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2)}
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0, last = performance.now()
+    function render(time: number) {
+      const dt = limit((time-last)/16.67,.5,2)
+      last = time
+      let moving = false
+      for (const key of ['angle','zoom','sit','walk'] as const) {
+        const delta = target[key]-m[key]
+        if (reduced.matches || Math.abs(delta)<.002) { m[key]=target[key]; continue }
+        moving = true
+        const step = delta*(1-Math.pow(key==='angle' ? .62 : .8,dt))
+        if (key !== 'zoom') m.velocity += limit(step * (key==='angle' ? .014 : .9),-.17,.17)
+        m[key]+=step
+      }
+      const stiffness = [.1,.065,.13,.12,.08][material]
+      m.velocity = (m.velocity-m.sway*stiffness*dt)*Math.pow(.83-weight*.065,dt)
+      m.sway = limit(m.sway+m.velocity*dt,-1.25,1.25)
+      if (reduced.matches || (!moving && Math.abs(m.sway)+Math.abs(m.velocity)<.01))
+        m.sway = m.velocity = 0
+      const animating = moving || !!(m.sway || m.velocity)
+      // Use display resolution during motion and supersample the final frame.
+      const stage = canvas.current!
+      const height = animating ? 640 : 1200
+      if (stage.height !== height) { stage.height = height; stage.width = height*.75 }
+      drawFigure(stage,look,m.angle*Math.PI/180,m.zoom,m.sit,m.walk,m.sway)
+      if (animating) frame=requestAnimationFrame(render)
+    }
+    frame=requestAnimationFrame(render)
+    return () => cancelAnimationFrame(frame)
+  }, [pose, angle, zoom, metrics, material, weight, color])
+  const adjust = (n:number) => scale(v => limit(v+n,.82,1.64))
+  const turn = (n:number) => rotate(v => v+n)
+  const degrees = (Math.round(angle)%360+360)%360
+  const tall = valid(metrics).height
+  return <section className="stage dark">
+    <div className="stage-heading"><div className="kicker">{t('3D atelye','3D atelier')}</div>
+      <h1>{t('Studiya','Studio')}</h1></div>
+    <div className="stage-meter sample"><span>{tall ? tall+' cm' : '360°'}</span></div>
+    <div className="floor" aria-hidden="true"><i /></div>
+    <canvas ref={canvas} width="900" height="1200" role="slider" tabIndex={0}
+      aria-label={t('Manekeni döndər','Rotate mannequin')} aria-valuenow={degrees} aria-valuemin={0} aria-valuemax={360}
+      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current=e.clientX }}
+      onPointerMove={e => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+        turn((e.clientX-drag.current)*.75)
+        drag.current=e.clientX
+      }}
+      onKeyDown={e => {
+        const step: Record<string,number> = {ArrowLeft:-10,ArrowRight:10,ArrowDown:-10,ArrowUp:10,Home:-degrees,End:360-degrees}
+        if (e.key in step) { e.preventDefault(); turn(step[e.key]) }
+      }} />
+    <div className="zoom-tools">
+      <button aria-label={t('Yaxınlaşdır','Zoom in')} onClick={() => adjust(.15)}>+</button>
+      <button aria-label={t('Uzaqlaşdır','Zoom out')} onClick={() => adjust(-.15)}>−</button>
+      <button aria-label={t('Sıfırla','Reset view')} onClick={() => { rotate(12); scale(1); set({pose:0}) }}>
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+          <path d="M4 10a8 8 0 1 1 1 7M4 3v7h7" /></svg></button>
+    </div>
+    <div className="turn-tools">
+      <button aria-label={t('Sola döndər','Rotate left')} onClick={() => turn(-30)}>←</button>
+      <output>{degrees}°</output>
+      <button aria-label={t('Sağa döndər','Rotate right')} onClick={() => turn(30)}>→</button>
+    </div>
+    <div className="poses">
+      {terms(t).poses.map((label,i) => <button key={i} onClick={() => set({pose:i})} aria-pressed={pose===i}>
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+          <circle cx={i===1 ? 8 : i===2 ? 14 : 12} cy="3.5" r="2"/><path d={icons[i]} /></svg>{label}
+      </button>)}
+    </div>
+  </section>
+}
