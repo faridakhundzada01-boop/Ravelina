@@ -78,5 +78,8 @@
   .salon .paper { border: 0; padding-block: 2.2rem; }
   .salon h1 { font-size: clamp(2.85rem, 10vw, 4.5rem); }
   .salon h2 { margin-bottom: 1.4rem; }
-  .salon .entry :is(input,select) { font-size: 1rem; }
+  .salon .entry :is(input,select) { font-size: 1rem; height: 2.75rem; }
+  .salon :is(.languages, .tags, .city-line) button { min-height: 2.75rem; }
+  .salon .languages button { min-width: 2.75rem; }
+  .salon .discard { width: 2.75rem; height: 2.75rem; }
 }

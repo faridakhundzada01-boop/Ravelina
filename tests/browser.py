@@ -145,7 +145,8 @@ def verify_access(page, width):
 
 
 def verify(browser, width, height):
-    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce",
+                            has_touch=width == 390, is_mobile=width == 390)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
@@ -159,6 +160,37 @@ def verify(browser, width, height):
         assert not errors, errors
     finally:
         page.close()
+
+
+def verify_touch(page):
+    touch = page.context.new_cdp_session(page)
+
+    def dispatch(action, *points):
+        touch.send("Input.dispatchTouchEvent", {"type": "touch" + action, "touchPoints": [
+            {"id": i + 1, "x": x, "y": y} for i, (x, y) in enumerate(points)
+        ]})
+
+    canvas = page.get_by_role("slider")
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"]/2, box["y"] + box["height"]/2
+    dispatch("Start", (x-40, y), (x+40, y))
+    dispatch("Move", (x-60, y), (x+60, y))
+    expect(page.locator(".zoom-tools span")).to_have_text("150%")
+    dispatch("Move", (x-40, y), (x+40, y))
+    dispatch("End")
+    expect(page.locator(".zoom-tools span")).to_have_text("100%")
+    expect(canvas).to_have_attribute("aria-valuenow", "12")
+    dispatch("Start", (x, y))
+    dispatch("Move", (x+80, y))
+    dispatch("End")
+    expect(canvas).to_have_attribute("aria-valuenow", "72")
+    dispatch("Start", (x, y))
+    dispatch("Move", (x, y-50))
+    dispatch("Move", (x, y-100))
+    dispatch("End")
+    page.wait_for_function("() => scrollY > 0")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth && visualViewport.scale === 1")
+    touch.detach()
 
 
 def verify_salon(page, width):
@@ -183,6 +215,8 @@ def verify_salon(page, width):
     for path in ("studio", "analysis", "my-design"):
         page.goto(base + "/" + path)
         check(path)
+        if width == 390 and path == "studio":
+            verify_touch(page)
     expect(page.locator(".salon nav a")).to_have_text(["Ana səhifə", "Mənim dizaynım", "Studiya", "Təhlil"])
     page.get_by_role("button", name="EN", exact=True).click()
     for choice in (0, 1, 0):

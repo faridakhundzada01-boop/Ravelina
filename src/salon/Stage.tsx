@@ -12,9 +12,14 @@ export function Stage({look,set,t}: Controls) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [angle, rotate] = useState(12)
   const [zoom, scale] = useState(1)
-  const drag = useRef(0)
+  const pointers = useRef(new Map<number, {x:number, y:number}>()).current
+  const distance = () => {
+    const [a,b] = pointers.values()
+    return Math.hypot(a.x-b.x,a.y-b.y)
+  }
+  const release = (e: React.PointerEvent) => { pointers.delete(e.pointerId) }
   const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), sway:0, velocity:0})
-  const {pose,weight,material,color,metrics} = look
+  const {pose,weight,material,color,metrics,size} = look
   useEffect(() => {
     const m = motion.current
     const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2)}
@@ -47,7 +52,7 @@ export function Stage({look,set,t}: Controls) {
     }
     frame=requestAnimationFrame(render)
     return () => cancelAnimationFrame(frame)
-  }, [pose, angle, zoom, metrics, material, weight, color])
+  }, [pose, angle, zoom, metrics, material, weight, color, size])
   const adjust = (n:number) => scale(v => limit(v+n,.82,1.64))
   const turn = (n:number) => rotate(v => v+n)
   const degrees = (Math.round(angle)%360+360)%360
@@ -59,17 +64,29 @@ export function Stage({look,set,t}: Controls) {
     <div className="floor" aria-hidden="true"><i /></div>
     <canvas ref={canvas} width="900" height="1200" role="slider" tabIndex={0}
       aria-label={t('Manekeni döndər','Rotate mannequin')} aria-valuenow={degrees} aria-valuemin={0} aria-valuemax={360}
-      onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current=e.clientX }}
-      onPointerMove={e => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-        turn((e.clientX-drag.current)*.75)
-        drag.current=e.clientX
+      onPointerDown={e => {
+        if (e.button !== 0 || pointers.size >= 2) return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        pointers.set(e.pointerId, {x:e.clientX,y:e.clientY})
       }}
+      onPointerMove={e => {
+        const last = pointers.get(e.pointerId)
+        if (!last) return
+        const before = pointers.size === 2 ? distance() : 0
+        pointers.set(e.pointerId, {x:e.clientX,y:e.clientY})
+        if (pointers.size === 1) turn((e.clientX-last.x)*.75)
+        else if (before > 5) {
+          const factor = distance()/before
+          scale(v => limit(v*factor,.82,1.64))
+        }
+      }}
+      onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
       onKeyDown={e => {
         const step: Record<string,number> = {ArrowLeft:-10,ArrowRight:10,ArrowDown:-10,ArrowUp:10,Home:-degrees,End:360-degrees}
         if (e.key in step) { e.preventDefault(); turn(step[e.key]) }
       }} />
     <div className="zoom-tools">
+      <span aria-label={t('Miqyas','Zoom')}>{Math.round(zoom*100)}%</span>
       <button aria-label={t('Yaxınlaşdır','Zoom in')} onClick={() => adjust(.15)}>+</button>
       <button aria-label={t('Uzaqlaşdır','Zoom out')} onClick={() => adjust(-.15)}>−</button>
       <button aria-label={t('Sıfırla','Reset view')} onClick={() => { rotate(12); scale(1); set({pose:0}) }}>
