@@ -11,7 +11,14 @@ def verify(browser, width, height):
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     try:
         page.goto(os.getenv("RAVELINA_TEST_URL", "http://localhost:8080"))
-        page.get_by_role("combobox", name="Language").select_option("en")
+        expect(page.get_by_role("heading", name="Stilini özün biç.")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "Landing overflow"
+        expect(page.locator(".stitch-thread path").last).to_have_attribute("stroke-dashoffset", "0")
+        page.get_by_role("combobox", name="Dil").select_option("en")
+        expect(page.get_by_role("heading", name="Make it your style.")).to_be_visible()
+        expect(page.get_by_role("link", name="Sign up").first).to_have_attribute("href", "/sign-up?lang=en")
+        page.screenshot(path=f"artifacts/landing-{width}.png", full_page=True, animations="disabled")
+        page.get_by_role("link", name="Try the studio").click()
         expect(page.get_by_role("heading", name="Style studio")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "Horizontal overflow"
         with page.expect_response(lambda response: "/api/tryon" in response.url) as response:

@@ -1,0 +1,42 @@
+.ravelina-brand { gap: .3rem; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.ravelina-brand img { flex: none; }
+.landing header { gap: clamp(.4rem, 2vw, 2rem); }
+.landing header .landing-actions { margin-left: auto; }
+.landing-actions { display: flex; align-items: center; gap: clamp(.6rem, 2vw, 1.5rem); }
+.landing a { color: var(--ink); text-underline-offset: .28em; }
+.landing a:focus-visible, .ravelina-brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.landing-actions a { font-size: .875rem; }
+.landing-actions .landing-cta { padding: .55rem .85rem; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; }
+.landing-cta:hover { background: var(--accent); color: var(--paper); }
+.landing-hero { position: relative; isolation: isolate; padding-block: clamp(4rem, 13vw, 11rem); }
+.landing-hero h1 { font: 400 clamp(3.6rem, 12vw, 10rem)/.87 var(--display); letter-spacing: -.07em; margin: 0 0 1.5rem; max-width: 9ch; }
+.landing-hero p, .stitch-feature p { color: var(--muted); max-width: 42ch; margin-bottom: 1.5rem; }
+.landing-hero > a + a { margin-inline-start: 1.5rem; }
+.intro-thread { position: absolute; z-index: -1; inset: 10% 0 auto auto; width: min(48vw, 31rem); pointer-events: none; color: var(--accent); opacity: .24; }
+.intro-thread path { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-dasharray: 1; animation: trace-mark 1.1s var(--ease) both; }
+@keyframes trace-mark { from { stroke-dashoffset: 1; } }
+.stitch-story { --spine: 12px; position: relative; display: grid; align-items: center; gap: clamp(3rem, 7vw, 8rem); padding-block: 5rem; border-top: 1px solid var(--line); }
+.stitch-track { position: absolute; inset: 0 auto 0 calc(var(--spine) - 12px); width: 24px; pointer-events: none; }
+.stitch-track svg { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.stitch-track path { fill: none; stroke: var(--accent); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.stitch-track .stitch-guide { stroke: var(--line); stroke-dasharray: 2 5; }
+.stitch-needle path { stroke: var(--ink); }
+.stitch-feature { margin-inline-start: 2.5rem; }
+.stitch-feature h2, .landing-footer h2 { font: 400 clamp(2rem, 4vw, 4rem)/1 var(--display); letter-spacing: -.045em; margin: 0 0 .85rem; }
+.landing-footer { display: grid; gap: 1.15rem; justify-items: center; padding: 4rem var(--gutter); border-top: 1px solid var(--line); text-align: center; }
+@media (min-width: 49rem) {
+  .stitch-story { --spine: 50%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stitch-feature { grid-column: 1; margin: 0; justify-self: end; }
+  .stitch-feature:nth-of-type(even) { grid-column: 2; justify-self: start; }
+}
+@media (max-width: 30rem) {
+  .landing .ravelina-brand { font-size: 1.38rem; }
+  .landing .ravelina-brand img { width: 27px; height: 27px; }
+  .landing .landing-actions a { font-size: .75rem; }
+  .landing .landing-cta { padding: .35rem .45rem; }
+  .landing header select { padding-inline: .28rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-thread path { animation: none; }
+  .stitch-needle { display: none; }
+}
