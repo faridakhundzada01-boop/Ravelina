@@ -58,6 +58,76 @@ def verify_atelier(page, width):
     page.emulate_media(reduced_motion="reduce")
 
 
+def verify_access(page, width):
+    base = os.getenv("RAVELINA_TEST_URL", "http://localhost:8080").rstrip("/")
+    page.goto(base + "/sign-in")
+    expect(page.get_by_role("tab", name="Daxil ol")).to_have_attribute("aria-selected", "true")
+    page.evaluate("document.fonts.ready")
+    expect(page.get_by_role("link", name="Ana səhifə")).to_have_attribute("href", "/")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "Sign-in overflow"
+    assert not page.locator(".embroidery").evaluate("el => el.getAnimations({subtree:true}).length")
+    page.screenshot(path=f"artifacts/sign-in-{width}.png", full_page=True)
+    page.get_by_role("combobox", name="Dil").select_option("en")
+    expect(page.get_by_role("link", name="Home")).to_have_attribute("href", "/?lang=en")
+
+    def angle():
+        return page.locator(".shuttle").evaluate("el => parseFloat(el.style.transform.slice(7))")
+
+    requests = []
+    page.on("request", lambda req: requests.append(req.method) if req.method != "GET" else None)
+    start = angle()
+    email = page.get_by_label("Email", exact=True)
+    password = page.get_by_label("Password", exact=True)
+    email.fill("sample@example.test")
+    page.keyboard.press("Tab")
+    expect(password).to_be_focused()
+    assert angle() == start + 6, "Expected one stitch per field"
+    password.fill("sample-only")
+    page.get_by_role("button", name="Show password").click()
+    expect(password).to_have_attribute("type", "text")
+    password.press("Enter")
+    expect(page.get_by_role("status")).to_contain_text("Nothing was sent")
+    expect(password).to_have_value("")
+    expect(password).to_have_attribute("type", "password")
+
+    before_tab = angle()
+    page.get_by_role("tab", name="Sign in").press("ArrowRight")
+    expect(page.get_by_role("tab", name="Create account")).to_be_focused()
+    expect(page).to_have_url(base + "/sign-up?lang=en")
+    assert angle() == before_tab + 3
+    page.get_by_role("combobox").select_option("az")
+    page.go_back()
+    expect(page.get_by_role("tab", name="Sign in")).to_have_attribute("aria-selected", "true")
+    page.go_forward()
+    expect(page.get_by_role("tab", name="Hesab yarat")).to_have_attribute("aria-selected", "true")
+    page.get_by_role("combobox").select_option("en")
+    page.reload()
+    expect(page.get_by_role("tab", name="Create account")).to_have_attribute("aria-selected", "true")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), "Sign-up overflow"
+    page.screenshot(path=f"artifacts/sign-up-{width}.png", full_page=True)
+    page.get_by_role("button", name="Create account").click()
+    expect(email).to_be_focused()
+    expect(email).to_have_attribute("aria-invalid", "true")
+    email.fill("sample@example.test")
+    password.fill("sample-only")
+    password.press("Enter")
+    expect(page.get_by_role("status")).to_contain_text("Nothing was sent")
+    expect(page).to_have_url(base + "/sign-up?lang=en")
+    assert not requests, "Preview form should not send credentials"
+
+    page.emulate_media(reduced_motion="no-preference")
+    page.get_by_role("button", name="Pause stitching").click()
+    expect(page.get_by_role("button", name="Resume stitching")).to_be_visible()
+    page.get_by_role("button", name="Resume stitching").click()
+    before_idle = angle()
+    page.wait_for_function(
+        "angle => parseFloat(document.querySelector('.shuttle').style.transform.slice(7)) > angle",
+        arg=before_idle, timeout=8000)
+    page.emulate_media(reduced_motion="reduce")
+    page.get_by_role("link", name="Continue to Studio as guest").click()
+    expect(page.get_by_role("heading", name="Style studio")).to_be_visible()
+
+
 def verify(browser, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
     errors = []
@@ -80,6 +150,7 @@ def verify(browser, width, height):
             page.get_by_role("button", name="Score style").click()
         assert response.value.ok
         expect(page.get_by_text("Try clean colors and classic cuts.")).to_be_visible()
+        verify_access(page, width)
         assert not errors, errors
     finally:
         page.close()

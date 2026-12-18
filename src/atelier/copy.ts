@@ -18,7 +18,14 @@ const az = {
   advice: ['Nazik pambıq köynək seç.', 'Kəmərli trençkotla küləkdən qorun.', 'Su keçirməyən palto və çəkmə geyin.'],
   outfits: ['Korset və asimmetrik ətək', 'Qara pencək və enli şlyapa', 'Açıq rəngli trikotaj və plise ətək'],
   footer: 'Öz stilini', ending: 'yarat.', back: 'Yuxarı',
-  unavailable: 'Hesablar növbəti mərhələdə açılacaq. İndi studiyanı qeydiyyatsız sına.',
+  account: {
+    create: 'Hesab yarat', welcome: ['Xoş', 'gəldin.'], join: ['Bizə', 'qoşul.'],
+    email: 'E-poçt', password: 'Şifrə', show: 'Şifrəni göstər', hide: 'Şifrəni gizlət',
+    emailHint: 'ad@example.com', invalidEmail: 'Düzgün e-poçt ünvanı yaz.', missingPassword: 'Şifrəni yaz.',
+    guest: 'Studiyaya qonaq kimi keç', preview: 'Hesablar tezliklə açılacaq. Sınaq məlumatları yaz.',
+    pending: 'Hesab xidməti hələ aktiv deyil. Məlumat göndərilmədi.',
+    seam: 'Əl tikməsi', pause: 'Tikişi dayandır', play: 'Tikişə davam et',
+  },
 }
 const en: typeof az = {
   signIn: 'Sign in', signUp: 'Sign up', studio: 'Try the studio',
@@ -40,7 +47,14 @@ const en: typeof az = {
   advice: ['Choose a light cotton shirt.', 'Belt a trench coat to keep out the wind.', 'Wear a waterproof coat and boots.'],
   outfits: ['Corset and asymmetric skirt', 'Black blazer and wide-brim hat', 'Ivory knit and pleated skirt'],
   footer: 'Create', ending: 'your look.', back: 'Back to top',
-  unavailable: 'Accounts open in the next release. You can try the studio now without signing up.',
+  account: {
+    create: 'Create account', welcome: ['Welcome', 'back.'], join: ['Join', 'Ravelina.'],
+    email: 'Email', password: 'Password', show: 'Show password', hide: 'Hide password',
+    emailHint: 'name@example.com', invalidEmail: 'Enter a valid email address.', missingPassword: 'Enter a password.',
+    guest: 'Continue to Studio as guest', preview: 'Accounts are coming soon. Use sample details only.',
+    pending: 'Accounts aren’t available yet. Nothing was sent.',
+    seam: 'Hand embroidery', pause: 'Pause stitching', play: 'Resume stitching',
+  },
 }
 export const copy = { az, en }
 export type Labels = typeof az

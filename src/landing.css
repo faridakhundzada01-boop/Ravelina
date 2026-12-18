@@ -116,7 +116,7 @@ html:has(.landing) { scroll-padding-top: 4.25rem; scroll-behavior: smooth; }
 .enter-studio:hover svg { translate: .45rem; }
 
 /* Cover */
-.cover, .account-intro {
+.cover {
   position: relative; min-height: max(44rem, 100svh); overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
   padding: calc(var(--head) + 2rem) var(--inset) 8rem;
@@ -149,12 +149,10 @@ html:has(.landing) { scroll-padding-top: 4.25rem; scroll-behavior: smooth; }
 @keyframes arrive { from { translate: 0 20px; opacity: 0; } }
 .cover h1 { margin-top: clamp(1.6rem, 3.5vh, 3rem); font-size: clamp(4rem, 9.5vw, 10rem); line-height: .84; }
 .cover h1 em { display: block; margin: .03em 0 0 -.035em; }
-.cover-copy p, .account-intro p {
+.cover-copy p {
   max-width: 24em; margin: clamp(1.6rem, 4.5vh, 3.4rem) 0 clamp(1.8rem, 4vh, 3rem);
   line-height: 1.75; font-size: clamp(.94rem, 1.2vw, 1.15rem); color: #e3dbd0;
 }
-.account-intro { gap: 1.5rem; }
-.account-intro p { margin: 0; }
 .pinpoint {
   display: flex; align-items: center; position: absolute; color: var(--champagne);
   pointer-events: auto; padding: 1.3rem 0; white-space: nowrap;

@@ -6,6 +6,7 @@ import { copy } from './atelier/copy'
 import { Arrow, LookControls, looks, type LookProps, Monogram } from './atelier/Details'
 import './landing.css'
 import { Chapters } from './atelier/Chapters'
+import { AccountView } from './atelier/AccountView'
 
 export function Brand({ href = '/' }: { href?: string }) {
   return <a className="brand ravelina-brand" href={href}><Monogram />Ravelina</a>
@@ -70,8 +71,12 @@ function Hero({ t, studio, index, change }: LookProps & { studio: string }) {
   </section>
 }
 
+function currentLanguage() {
+  return new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'az'
+}
+
 export function Landing() {
-  const [lang, setLang] = useState<'az' | 'en'>(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'az')
+  const [lang, setLang] = useState<'az' | 'en'>(currentLanguage)
   const [index, change] = useState(0)
   const auth = location.pathname === '/sign-in' || location.pathname === '/sign-up'
   const t = copy[lang]
@@ -80,14 +85,19 @@ export function Landing() {
 
   useEffect(() => {
     document.documentElement.lang = lang
-    document.title = 'Ravelina — ' + t.label
-  }, [lang, t])
+    if (!auth) document.title = 'Ravelina — ' + t.label
+  }, [lang, t, auth])
   useEffect(() => {
+    if (auth) {
+      const restore = () => setLang(currentLanguage())
+      addEventListener('popstate', restore)
+      return () => removeEventListener('popstate', restore)
+    }
     const update = () => header.current?.classList.toggle('compact', scrollY > 36)
     update()
     addEventListener('scroll', update, { passive: true })
     return () => removeEventListener('scroll', update)
-  }, [])
+  }, [auth])
 
   const actions = <div className="landing-actions">
     <a className="ink-link sign-in" href={localized('/sign-in')}>{t.signIn}</a>
@@ -96,7 +106,8 @@ export function Landing() {
 
   return <div className="landing" id="top">
     {!auth && !location.hash && <div className="opening" aria-hidden="true"><Monogram /></div>}
-    <header ref={header} className="masthead dark">
+    <header ref={header} className={auth ? 'masthead dark account-bar' : 'masthead dark'}>
+      {auth && <a className="home-link" href={localized('/')}><Arrow direction="left" />{t.home}</a>}
       <Brand href={localized('/')} />
       {!auth && <nav aria-label={t.label}>
         <a href="#atelier">{t.atelier}</a>
@@ -114,15 +125,10 @@ export function Landing() {
             setLang(next)
           }}><option value="az">AZ</option><option value="en">EN</option></select>
         </div>
-        {actions}
+        {!auth && actions}
       </div>
     </header>
-    {auth ? <main className="account-intro dark">
-      <h1>{location.pathname === '/sign-in' ? t.signIn : t.signUp}</h1>
-      <p>{t.unavailable}</p>
-      <a className="ink-link enter-studio" href={localized('/studio')}>{t.studio}<Arrow /></a>
-      <a href={localized('/')}>{t.home}</a>
-    </main> : <>
+    {auth ? <AccountView t={t} studio={localized('/studio')} /> : <>
       <main>
         <Hero t={t} index={index} change={change} studio={localized('/studio')} />
         <Chapters t={t} index={index} change={change} />
