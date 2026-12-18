@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse, Response
 from backend.config import cors_origins
 from backend.models import (Country, Language, Occasion, Weather, ScoreRequest,
                             ScoreResult, StyleContext, TryOnResult)
+from backend.services.weather import router as weather_router
 from backend.services.images import average_hex, read_image
 from backend.services.scoring import score_style
 from backend.services.tryon_provider import get_tryon_provider
@@ -54,6 +55,7 @@ class BodyLimit:
 
 
 app = FastAPI(title="Farelina API", version="1.0.0")
+app.include_router(weather_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
