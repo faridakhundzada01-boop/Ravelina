@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Country = Literal["AZ", "TR"]
 Language = Literal["az", "tr", "en"]
@@ -9,11 +9,13 @@ Weather = Literal["cold", "mild", "hot", "rainy"]
 
 
 class StyleContext(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     country: Country = "AZ"
     language: Language = "az"
     occasion: Occasion = "casual"
     weather: Weather = "mild"
-    age: int = Field(default=25, ge=1, le=120)
+    age: int = Field(default=25, strict=True, ge=1, le=120)
 
 
 class ScoreRequest(StyleContext):

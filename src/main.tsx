@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './local.js'
 import './style.css'
+import './editorial.css'
 import figure from './assets/studio-figure.svg'
 import garment from './assets/studio-garment.svg'
 
@@ -74,6 +75,12 @@ function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const t = copy[lang]
+  const editorial = {
+    az: { harmony: 'Rəng uyğunluğu', empty: 'Stil tövsiyələrini görmək üçün qiymətləndirməni başladın.' },
+    tr: { harmony: 'Renk uyumu', empty: 'Stil önerilerini görmek için değerlendirmeyi başlatın.' },
+    en: { harmony: 'Color harmony', empty: 'Score your look to see recommendations.' },
+  }[lang]
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
 
   useEffect(() => {
     const url = bodyFile ? URL.createObjectURL(bodyFile) : figure
@@ -142,23 +149,22 @@ function App() {
     <div className="upload-card">
       <div className="upload-img"><img src={url} alt={label} /></div>
       <div className="upload-info"><strong>{label}</strong><small>{file ? file.name : t.sample}</small>
-        <label className="upload-button">{t.upload}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { selectFile(e.target.files?.[0], kind); e.target.value = '' }} /></label>
+        <label className="upload-button">{t.upload}<input aria-label={label} disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { selectFile(e.target.files?.[0], kind); e.target.value = '' }} /></label>
       </div>
     </div>
 
   return <div className="shell">
-    <header><div className="brand"><span className="brand-mark">F</span> Farelina</div>
-      <nav>{(['studio', 'insights'] as const).map(k => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{t[k]}</button>)}</nav>
-      <select aria-label="Language" value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="az">AZ</option><option value="tr">TR</option><option value="en">EN</option></select>
+    <header><div className="brand">Ravelina<span aria-hidden="true">.</span></div>
+      <nav>{(['studio', 'insights'] as const).map(k => <button key={k} className={tab === k ? 'active' : ''} aria-pressed={tab === k} disabled={busy} onClick={() => setTab(k)}>{t[k]}</button>)}</nav>
+      <select aria-label="Language" disabled={busy} value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="az">AZ</option><option value="tr">TR</option><option value="en">EN</option></select>
     </header>
     <main>
-      <div className="intro"><div className="eyebrow">FARELINA / {tab === 'studio' ? 'STUDIO' : 'INSIGHTS'}</div>
+      <div className="intro">
         <h1>{tab === 'studio' ? t.title : t.insights}</h1><p>{t.subtitle}</p></div>
       <div className="workspace">
         <section className="panel">
-          <div className="section-heading"><span className="number">01</span><h2>{tab === 'studio' ? t.studio : t.insights}</h2></div>
           <div className="uploads">{upload(t.body, bodyUrl, bodyFile, 'body')}{upload(t.cloth, clothUrl, clothFile, 'cloth')}</div>
-          <div className="section-heading settings"><span className="number">02</span><h2>{t.context}</h2></div>
+          <div className="section-heading settings"><h2>{t.context}</h2></div>
           <fieldset disabled={busy}><div className="fields">
             {select(t.occasion, occasion, ['casual', 'office', 'party', 'sport'], setOccasion)}
             {select(t.weather, weather, ['mild', 'cold', 'hot', 'rainy'], setWeather)}
@@ -171,15 +177,16 @@ function App() {
           {error && <p role="alert" className="error">{error}</p>}
           <p className="privacy">{t.privacy}</p>
         </section>
-        <section className="panel output">
-          <div className="section-heading"><span className="number">03</span><h2>{tab === 'studio' ? t.preview : t.rec}</h2></div>
-          {tab === 'studio' && <div className="preview"><img src={preview || bodyUrl} alt={t.preview} />{!preview && <span className="badge">{t.sample}</span>}</div>}
-          {result && <div className="results"><div className="mode">{mode === 'api' ? t.api : t.local}</div>
+        <section className="panel output" aria-busy={busy} aria-live="polite">
+          <div className="section-heading"><h2>{tab === 'studio' ? t.preview : t.rec}</h2></div>
+          {busy && <div className="skeleton" role="status"><span>{t.busy}</span></div>}
+          {!busy && tab === 'studio' && <div className="preview"><img src={preview || bodyUrl} alt={preview ? t.preview : t.body} />{!preview && <span className="badge">{t.placeholder}</span>}</div>}
+          {!busy && result && <div className="results"><div className="mode">{mode === 'api' ? t.api : t.local}</div>
             <div className="meters"><div><small>{t.score}</small><strong>{result.style_score}<i>/100</i></strong></div>
-              <div><small>Color</small><strong>{result.color_harmony}<i>/100</i></strong></div></div>
+              <div><small>{editorial.harmony}</small><strong>{result.color_harmony}<i>/100</i></strong></div></div>
             {result.fit_notes?.map(note => <p className="privacy" key={note}>{note}</p>)}
           </div>}
-          {tab === 'insights' && <ul className="tips">{(tips || t.tips).map(tip => <li key={tip}>{tip}</li>)}</ul>}
+          {!busy && tab === 'insights' && (tips ? <ul className="tips">{tips.map(tip => <li key={tip}>{tip}</li>)}</ul> : <p className="empty">{editorial.empty}</p>)}
           <p className="privacy">{t.note}</p>
         </section>
       </div>

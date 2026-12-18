@@ -30,6 +30,8 @@ docker compose up --build
 
 Open http://localhost:8080. Stop with `docker compose down`.
 
+For the dev-to-main workflow, PowerShell verification and launch decisions, see [Development and release](docs/RELEASE.md).
+
 ## Verification
 
 ```powershell
