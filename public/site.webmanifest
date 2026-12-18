@@ -4,7 +4,7 @@
   "lang": "az",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f1e9",
-  "theme_color": "#f5f1e9",
+  "background_color": "#171311",
+  "theme_color": "#171311",
   "icons": [{"src": "/ravelina.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
 }

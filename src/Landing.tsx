@@ -1,119 +1,141 @@
 import { useEffect, useRef, useState } from 'react'
+import '@fontsource-variable/cormorant-garamond'
+import '@fontsource-variable/cormorant-garamond/wght-italic.css'
+import '@fontsource-variable/manrope'
+import { copy } from './atelier/copy'
+import { Arrow, LookControls, looks, type LookProps, Monogram } from './atelier/Details'
 import './landing.css'
-
-const translations = {
-  az: {
-    signIn: 'Daxil ol', signUp: 'Qeydiyyatdan keç', studio: 'Studiyanı sına',
-    headline: 'Stilini özün biç.', intro: 'Qarderobuna yeni bir parçanın necə yaraşacağını əvvəlcədən gör.',
-    discover: 'Studiyanı kəşf et', footer: 'Növbəti görünüşünü burada qur.',
-    unavailable: 'Hesab funksiyaları növbəti mərhələdə açılacaq. Bu arada studiyanı sına.',
-    home: 'Ana səhifə',
-    features: [
-      ['Geyimi öncədən gör', 'Öz şəklini və geyimin fotosunu seç. Studiya ilkin görünüşü göstərir.'],
-      ['Rəngləri bir araya gətir', 'Geyimin rəngini istinad rəngi ilə müqayisə et və uyğunluğu yoxla.'],
-      ['Gününə uyğun geyin', 'Havanı və tədbiri seç. Görünüşü tamamlamaq üçün tövsiyə al.'],
-    ],
-  },
-  en: {
-    signIn: 'Sign in', signUp: 'Sign up', studio: 'Try the studio',
-    headline: 'Make it your style.', intro: 'See how a new piece could work with your wardrobe before you wear it.',
-    discover: 'Explore the studio', footer: 'Put together your next look.',
-    unavailable: 'Accounts will open in the next phase. You can try the studio in the meantime.',
-    home: 'Home',
-    features: [
-      ['Preview a piece', 'Choose your photo and an image of the garment. The studio creates an illustrative preview.'],
-      ['Bring colors together', 'Compare the garment with a reference color and see how well they work together.'],
-      ['Dress for the day', 'Select the weather and occasion for suggestions on how to complete the look.'],
-    ],
-  },
-}
+import { Chapters } from './atelier/Chapters'
 
 export function Brand({ href = '/' }: { href?: string }) {
-  return <a className="brand ravelina-brand" href={href}><img src="/ravelina.svg" alt="" width="40" height="40" />Ravelina</a>
+  return <a className="brand ravelina-brand" href={href}><Monogram />Ravelina</a>
+}
+
+function Hero({ t, studio, index, change }: LookProps & { studio: string }) {
+  const portrait = useRef<HTMLDivElement>(null)
+  const fabric = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const canTilt = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+    let frame = 0
+    function move(e: PointerEvent) {
+      if (!canTilt.matches || frame || scrollY > innerHeight) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const x = e.clientX / innerWidth - .5
+        const y = e.clientY / innerHeight - .5
+        portrait.current?.style.setProperty('transform', `translate3d(${x * 17}px,${y * 12}px,0)`)
+        fabric.current?.style.setProperty('transform', `translate3d(${-x * 26}px,${-y * 18}px,0)`)
+      })
+    }
+    window.addEventListener('pointermove', move)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', move)
+    }
+  }, [])
+
+  return <section className="cover dark" aria-labelledby="headline">
+    <div className="silk" ref={fabric} />
+    <div className={`cover-art art-${looks[index]}`} ref={portrait}>
+      {looks.map((look, i) => <picture key={look} className={`plate ${look} ${i === index ? 'selected' : ''}`}>
+        <source media="(max-width: 700px)" srcSet={`/atelier/${look}-sm.webp`} />
+        <img src={`/atelier/${look}.webp`} alt="" fetchPriority={i === 0 ? 'high' : 'low'} />
+      </picture>)}
+      <a className="pinpoint fit" href="#form"><span>{t.fit}</span><i /></a>
+      <a className="pinpoint drape" href="#fabric"><span key={index}>{t.fabrics[index]}</span><i /></a>
+    </div>
+    <div className="cover-copy">
+      <div className="kicker">{t.label}</div>
+      <h1 id="headline">{t.title} <em>{t.accent}</em></h1>
+      <p>{t.intro}</p>
+      <a className="ink-link enter-studio" href={studio}>{t.studio}<Arrow /></a>
+    </div>
+    <svg className="loose-thread" viewBox="0 0 720 160" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="twist">
+          <stop stopColor="#872335"/><stop offset=".38" stopColor="#ad3042"/>
+          <stop offset=".7" stopColor="#f1c28d"/><stop offset="1" stopColor="#a54246"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 8C218 -29 360 172 556 62C710 -24 440 14 589 76C660 106 720 85 720 160"
+        stroke="url(#twist)" pathLength="1" />
+    </svg>
+    <div className="cover-base">
+      <a href="#atelier" className="scroll-cue"><span><Arrow direction="down" /></span>{t.scroll}</a>
+      <div className="cover-index">
+        <span key={index} className="design">{t.designs[index]}</span>
+        <LookControls t={t} index={index} change={change} />
+      </div>
+    </div>
+  </section>
 }
 
 export function Landing() {
   const [lang, setLang] = useState<'az' | 'en'>(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'az')
+  const [index, change] = useState(0)
   const auth = location.pathname === '/sign-in' || location.pathname === '/sign-up'
-  const copy = translations[lang]
+  const t = copy[lang]
   const localized = (path: string) => lang === 'en' ? path + '?lang=en' : path
-  const story = useRef<HTMLElement>(null)
-  const thread = useRef<SVGPathElement>(null)
-  const needle = useRef<SVGPathElement>(null)
+  const header = useRef<HTMLElement>(null)
 
-  useEffect(() => { document.documentElement.lang = lang }, [lang])
   useEffect(() => {
-    if (!story.current) return
-    const media = matchMedia('(prefers-reduced-motion: reduce)')
-    let frame = 0
-    const draw = () => {
-      frame = 0
-      const rect = story.current?.getBoundingClientRect()
-      if (!rect) return
-      const progress = media.matches ? 1 : Math.min(1, Math.max(0, (innerHeight * .68 - rect.top) / rect.height))
-      thread.current?.setAttribute('stroke-dashoffset', String(1 - progress))
-      needle.current?.setAttribute('transform', `translate(0 ${100 * progress})`)
-    }
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(draw) }
-    const resize = new ResizeObserver(schedule)
-    resize.observe(story.current)
-    draw()
-    addEventListener('scroll', schedule, { passive: true })
-    addEventListener('resize', schedule)
-    media.addEventListener('change', schedule)
-    return () => {
-      cancelAnimationFrame(frame)
-      resize.disconnect()
-      removeEventListener('scroll', schedule)
-      removeEventListener('resize', schedule)
-      media.removeEventListener('change', schedule)
-    }
+    document.documentElement.lang = lang
+    document.title = 'Ravelina — ' + t.label
+  }, [lang, t])
+  useEffect(() => {
+    const update = () => header.current?.classList.toggle('compact', scrollY > 36)
+    update()
+    addEventListener('scroll', update, { passive: true })
+    return () => removeEventListener('scroll', update)
   }, [])
 
   const actions = <div className="landing-actions">
-    <a href={localized('/sign-in')}>{copy.signIn}</a>
-    <a className="landing-cta" href={localized('/sign-up')}>{copy.signUp}</a>
+    <a className="ink-link sign-in" href={localized('/sign-in')}>{t.signIn}</a>
+    <a className="ink-link landing-cta" href={localized('/sign-up')}>{t.signUp}</a>
   </div>
 
-  return <div className="shell landing">
-    <header><Brand href={localized('/')} />
-      {actions}
-      <select aria-label={lang === 'az' ? 'Dil' : 'Language'} value={lang} onChange={event => {
-        const next = event.target.value as 'az' | 'en'
-        const url = new URL(location.href)
-        if (next === 'en') url.searchParams.set('lang', 'en')
-        else url.searchParams.delete('lang')
-        history.replaceState(null, '', url)
-        setLang(next)
-      }}><option value="az">AZ</option><option value="en">EN</option></select>
+  return <div className="landing" id="top">
+    {!auth && !location.hash && <div className="opening" aria-hidden="true"><Monogram /></div>}
+    <header ref={header} className="masthead dark">
+      <Brand href={localized('/')} />
+      {!auth && <nav aria-label={t.label}>
+        <a href="#atelier">{t.atelier}</a>
+        <a href="#quiz">{t.quiz}</a>
+        <a href="#wardrobe">{t.closet}</a>
+      </nav>}
+      <div className="header-tools">
+        <div className="locale">
+          <select aria-label={t.language} value={lang} onChange={event => {
+            const next = event.target.value as 'az' | 'en'
+            const url = new URL(location.href)
+            if (next === 'en') url.searchParams.set('lang', 'en')
+            else url.searchParams.delete('lang')
+            history.replaceState(null, '', url)
+            setLang(next)
+          }}><option value="az">AZ</option><option value="en">EN</option></select>
+        </div>
+        {actions}
+      </div>
     </header>
-    {auth ? <main className="landing-hero">
-      <h1>{location.pathname === '/sign-in' ? copy.signIn : copy.signUp}</h1>
-      <p>{copy.unavailable}</p><a href={localized('/studio')}>{copy.studio}</a>
-      <a href={localized('/')}>{copy.home}</a>
+    {auth ? <main className="account-intro dark">
+      <h1>{location.pathname === '/sign-in' ? t.signIn : t.signUp}</h1>
+      <p>{t.unavailable}</p>
+      <a className="ink-link enter-studio" href={localized('/studio')}>{t.studio}<Arrow /></a>
+      <a href={localized('/')}>{t.home}</a>
     </main> : <>
       <main>
-        <section className="landing-hero">
-          <svg className="intro-thread" viewBox="0 0 64 64" aria-hidden="true">
-            <path pathLength="1" d="M19 53V12h12c18 0 18 21 0 21H19m12 0c7 0 12 7 15 13 3 6 8 8 13 4" />
-          </svg>
-          <h1>{copy.headline}</h1><p>{copy.intro}</p>
-          <a href="#atelier">{copy.discover} <span aria-hidden="true">↓</span></a>
-        </section>
-        <section className="stitch-story" id="atelier" ref={story} aria-label={copy.discover}>
-          <div className="stitch-track" aria-hidden="true">
-            <svg className="stitch-thread" viewBox="0 0 24 100" preserveAspectRatio="none">
-              <path className="stitch-guide" d="M12 0V100" />
-              <path ref={thread} pathLength="1" strokeDasharray="1" d="M12 0V100" />
-            </svg>
-            <svg className="stitch-needle" viewBox="0 0 24 100" preserveAspectRatio="none">
-              <path ref={needle} d="M12 0l3-3m-2 2 2-2" />
-            </svg>
-          </div>
-          {copy.features.map(([title, text]) => <article className="stitch-feature" key={title}><h2>{title}</h2><p>{text}</p></article>)}
-        </section>
+        <Hero t={t} index={index} change={change} studio={localized('/studio')} />
+        <Chapters t={t} index={index} change={change} />
       </main>
-      <footer className="landing-footer"><h2>{copy.footer}</h2>{actions}<a href={localized('/studio')}>{copy.studio}</a></footer>
+      <footer className="finale dark">
+        <Monogram />
+        <div className="kicker">Ravelina</div>
+        <h2>{t.footer} <em>{t.ending}</em></h2>
+        {actions}
+        <div className="colophon"><Brand href={localized('/')} />
+          <a href="#top">{t.back}<Arrow direction="up" /></a>
+        </div>
+      </footer>
     </>}
   </div>
 }

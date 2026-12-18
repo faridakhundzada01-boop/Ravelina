@@ -1,0 +1,46 @@
+const az = {
+  signIn: 'Daxil ol', signUp: 'Qeydiyyatdan keç', studio: 'Studiyanı sına',
+  home: 'Ana səhifə', language: 'Dil', atelier: 'Atelye', quiz: 'Stil testi', closet: 'Qarderob',
+  title: 'Stilini', accent: 'özün biç.', label: 'Rəqəmsal moda atelyesi',
+  intro: 'Geyimi öz üzərində gör, parçanın axınını izlə və sənə yaraşan üslubu tap.',
+  scroll: 'Kəşf et', city: 'Bakı', fit: '3D maneken',
+  previous: 'Əvvəlki görünüş', next: 'Növbəti görünüş', designs: ['Bordo', 'Oniks', 'Fil sümüyü'],
+  chapters: [
+    ['3D maneken', 'Sənin', 'siluetin.', 'Çiyin, bel və omba ölçüləri geyimin bədənə necə oturduğunu müəyyən edir. Manekeni çevir və fərqli bucaqlardan bax.'],
+    ['Parça fizikası', 'Hər parçanın', 'öz axını.', 'İpəyin yumşaq dalğalarını plisenin kəskin xətləri ilə müqayisə et. Toxumanı dəyişmək üçün nümunəni seç.'],
+    ['Stil testi', 'Hansını', 'seçərdin?', 'Dəqiq biçim, yoxsa sərbəst xətlər? Ürəyinə yatan görünüşü seç və nümunə stil balına bax.'],
+    ['Hava məsləhətçisi', 'Havaya', 'uyğun geyin.', 'Küləkli səhərdən günəşli günortaya qədər. Hava şəraitini dəyiş və növbəti gəzinti üçün nə geyinəcəyini seç.'],
+    ['Rəqəmsal qarderob', 'Bir qarderob,', 'çox seçim.', 'Gündüzdən axşama keçərkən siluetini dəyiş. Atelyenin üç görünüşünü növbə ilə sına.'],
+  ],
+  turn: 'Manekeni çevir', sample: 'Nümunə', fabrics: ['Bordo ipək', 'Qara plise', 'İnci atlas'],
+  styles: ['Klassik biçim', 'Zərif drapaj'], score: 'Nümunə stil balı',
+  forecasts: ['Günəşli', 'Küləkli', 'Yağışlı'],
+  advice: ['Nazik pambıq köynək seç.', 'Kəmərli trençkotla küləkdən qorun.', 'Su keçirməyən palto və çəkmə geyin.'],
+  outfits: ['Korset və asimmetrik ətək', 'Qara pencək və enli şlyapa', 'Açıq rəngli trikotaj və plise ətək'],
+  footer: 'Öz stilini', ending: 'yarat.', back: 'Yuxarı',
+  unavailable: 'Hesablar növbəti mərhələdə açılacaq. İndi studiyanı qeydiyyatsız sına.',
+}
+const en: typeof az = {
+  signIn: 'Sign in', signUp: 'Sign up', studio: 'Try the studio',
+  home: 'Home', language: 'Language', atelier: 'Atelier', quiz: 'Style quiz', closet: 'Wardrobe',
+  title: 'Make it', accent: 'your style.', label: 'Digital fashion atelier',
+  intro: 'See the fit, feel the drape and find the pieces that make a look your own.',
+  scroll: 'Explore', city: 'Baku', fit: '3D form',
+  previous: 'Previous look', next: 'Next look', designs: ['Bordeaux', 'Onyx', 'Ivory'],
+  chapters: [
+    ['3D mannequin', 'Your own', 'silhouette.', 'Shoulders, waist and hips shape the way a garment sits. Turn the dress form to study the cut from every angle.'],
+    ['Cloth physics', 'A study in', 'movement.', 'Compare the soft ripples of silk with the crisp lines of a pleat. Choose a swatch to change the texture.'],
+    ['Style quiz', 'Which would', 'you wear?', 'Sharp tailoring or fluid lines? Choose a look to see an illustrative style score.'],
+    ['Weather advisor', 'Dress for', 'the day.', 'From a breezy morning to a sunlit afternoon. Change the forecast to see what to wear on your next walk.'],
+    ['Digital wardrobe', 'One wardrobe,', 'many moods.', 'Switch silhouettes as the day turns to evening. Browse three complete looks from the atelier.'],
+  ],
+  turn: 'Rotate dress form', sample: 'Sample', fabrics: ['Bordeaux silk', 'Ink pleats', 'Pearl satin'],
+  styles: ['Tailored', 'Draped'], score: 'Sample style score',
+  forecasts: ['Sun', 'Wind', 'Rain'],
+  advice: ['Choose a light cotton shirt.', 'Belt a trench coat to keep out the wind.', 'Wear a waterproof coat and boots.'],
+  outfits: ['Corset and asymmetric skirt', 'Black blazer and wide-brim hat', 'Ivory knit and pleated skirt'],
+  footer: 'Create', ending: 'your look.', back: 'Back to top',
+  unavailable: 'Accounts open in the next release. You can try the studio now without signing up.',
+}
+export const copy = { az, en }
+export type Labels = typeof az
