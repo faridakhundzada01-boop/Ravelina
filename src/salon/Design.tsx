@@ -1,45 +1,11 @@
-import { useState } from 'react'
-import { Arrow } from '../atelier/Details'
-import { metrics, terms, type Controls, type View } from './model'
+import { metrics, type View } from './model'
+import { Quiz } from './Quiz'
+import { Provider } from './Provider'
 import { Weather } from './Weather'
 import { Body } from './Body'
 import { mapPhoto } from './mapping'
 import { Upload } from './Fields'
 import './design.css'
-
-function Quiz({look, set, t}: Controls) {
-  const [answers, answer] = useState<number[]>([])
-  const {styles} = terms(t)
-  const options = [[0,2],[1,3],answers][answers.length]
-  const images = ['jacket','ivoire-sm','gown','rouge-sm']
-  function select(i: number) {
-    set({style: i})
-    answer([])
-  }
-  const titles = [t('Hansı biçimi seçərdin?','Which cut do you prefer?'),
-    t('Hansı rəngə üstünlük verirsən?','Which palette feels right?'),
-    t('İki favoritindən hansını geyinərdin?','Which finalist would you wear?')]
-  return <section className="dark style-sheet">
-    <div className="kicker">{t('Stil testi','Style quiz')} · {look.style === undefined ? '0' + (answers.length+1) + ' / 03' : t('Nəticə','Result')}</div>
-    <h1>{location.pathname==='/onboarding' ? <>{t('İlk','First')} <em>{t('addım','fitting')}</em></> :
-      <>{t('Mənim','My')} <em>{t('dizaynım','design')}</em></>}</h1>
-    <p aria-live="polite">{look.style === undefined ? titles[answers.length] :
-      t('Stiliniz','Your style') + ' · ' + styles[look.style]}</p>
-    <div className="portraits">
-      {look.style === undefined ? options.map((i, j) =>
-        <button key={j} onClick={() => answers.length === 2 ? select(i) : answer([...answers, i])}>
-          <img key={i} src={`/atelier/${images[i]}.webp`} alt="" />
-          <span><i>{j ? 'B' : 'A'}</i>{styles[i]}<Arrow /></span>
-        </button>) : <button className="winner" onClick={() => set({style: undefined})}>
-          <img src={`/atelier/${images[look.style]}.webp`} alt="" />
-          <span>{t('Testi yenidən başla','Retake quiz')}<Arrow /></span>
-        </button>}
-    </div>
-    <div className="sample">{t('Və ya stili birbaşa seç','Or choose a style directly')}</div>
-    <div className="tags">{styles.map((style,i) => <button key={i} aria-pressed={i===look.style}
-      onClick={() => select(i)}>{style}</button>)}</div>
-  </section>
-}
 
 function Guide({angle}: {angle: number}) {
   const side = angle === 2 || angle === 3
@@ -71,7 +37,7 @@ export function Design(props: View) {
           <span>{unit}</span><small>{min}–{max}</small>
         </label>)}</div>
       <Weather {...props} />
-      <h3>{t('Avatar fotoları','Avatar photos')} <i>· {look.avatar.filter(Boolean).length} / 5</i></h3>
+      <h3>{t('Avatar fotoları','Avatar photos')} <i>· {look.photos.filter(Boolean).length} / 5</i></h3>
       <div className="views">{angles.map((label,i) => <div key={i}>
         <Upload label={label} file={look.photos[i]} applied={!!look.avatar[i]} t={t} choose={(file,bitmap) => {
           const sample = bitmap ? mapPhoto(bitmap,i) : null
@@ -81,12 +47,12 @@ export function Design(props: View) {
             photos[i] = file
             return {photos,avatar}
           })
-        }}><Guide angle={i} /><b>{look.avatar[i] ? '✓' : '+'}</b></Upload>
+        }}><Guide angle={i} /><b>{look.avatar[i] ? '≈' : '+'}</b></Upload>
         {label}{i === 4 && '*'}
       </div>)}</div>
-      <small>{t('Tam boy, dik durun. *Üz fotosu istəyə bağlıdır. Fotolar yalnız bu səhifənin yaddaşında qalır.','Stand straight, head to toe. *Face optional. Photos stay in memory on this page.')}</small>
-      <small>{t('Xarici 3D xidmət qoşulmayıb. Rəng və proporsiyalar cihazda təxmin edilir. Üz fotosu səthə çəkilir.',
-        'External 3D reconstruction is off. Tone and proportions are estimated locally. A face photo is projected onto the surface.')}</small>
+      <small>{t('Tam boy, dik durun. *Üz portreti istəyə bağlıdır. Yenilədikdən sonra yalnız təxmini ölçülər və rəng qalır (≈).',
+        'Stand straight, head to toe. *Face optional. After reload only estimated proportions and color remain (≈).')}</small>
+      <Provider {...props} />
       {next('/studio')}
     </section>
   </div>

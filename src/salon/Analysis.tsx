@@ -39,13 +39,13 @@ function Dial({score, label}: {score: number, label: string}) {
 
 export function Analysis({look,set,t,next}: View) {
   const [open, expand] = useState(0)
-  const [remote, sync] = useState<{key:string, value:number, fit:number}>()
+  const [remote, sync] = useState<{key:string, value:number, fit:number, style:number}>()
   const {occasions,fabrics,weights,origin,poses} = terms(t)
   const {age,...measurements}=valid(look.metrics)
   const {width,depth}=shape(look.avatar)
   const f=look.forecast
-  const request = {garment_color:look.color||palette[0],reference_color:reference(look.style),
-    language:t('az','en'),gender:look.gender,measurements,age,size:sizes[look.size],style:look.style,
+  const request = {garment_color:look.color||palette[0],reference_color:reference(look.style,look.undertone),
+    language:t('az','en'),gender:look.gender,measurements,age,size:sizes[look.size],style:look.style, undertone:look.undertone,
     avatar_width:width,avatar_depth:depth, material:look.material,thickness:look.weight,
     occasion:['casual','office','party','sport'][look.occasion],garment_type:'top',
     weather:f && f.rain>=50 ? 'rainy' : f && f.high<14 ? 'cold' : f && f.high>24 ? 'hot' : 'mild'}
@@ -54,12 +54,13 @@ export function Analysis({look,set,t,next}: View) {
     const controller = new AbortController()
     fetch('/api/score',{method:'POST',body:key,headers:{'Content-Type':'application/json'},signal:controller.signal})
       .then(r=>r.ok ? r.json() : null).then(data=>{
-        if (Number.isFinite(data?.color_harmony)) sync({key,value:data.color_harmony,fit:data.fit_score})
+        if (Number.isFinite(data?.color_harmony)) sync({key,value:data.color_harmony,fit:data.fit_score,style:data.style_score})
       }).catch(()=>{ /* The same hue calculation is available offline. */ })
     return () => controller.abort()
   },[key])
   const harmony = remote?.key === key ? remote.value : window.FarelinaLocal.score(request).color_harmony
-  const {notes,score,sample,pairing,accents,size} = review(look,t,harmony,remote?.key===key ? remote.fit : undefined)
+  const {notes,score,sample,pairing,accents,size} = review(look,t,harmony,remote?.key===key ? remote.fit : undefined,
+    remote?.key===key && look.style!==undefined ? remote.style : undefined)
   const [upload,url] = useState('')
   useEffect(()=>{
     if (!look.garment || look.source!=='file') return
@@ -76,7 +77,7 @@ export function Analysis({look,set,t,next}: View) {
       <div className="look-index">
         {photo ? <img src={photo} alt={t('Seçilmiş geyim','Selected garment')} /> : <i style={{background:look.color}} />}
         <div><strong>{[look.brand.trim(),fabrics[look.material],size].filter(Boolean).join(' · ')}</strong>
-          <p>{[look.gender==='male'?t('Kişi','Male'):t('Qadın','Female'),poses[look.pose],weights[look.weight],origin[look.origin],look.source==='url' && look.url ? t('Məhsul linki','Product link') : ''].filter(Boolean).join(' · ')}</p>
+          <p>{[look.gender==='male'?t('Kişi','Male'):t('Qadın','Female'),look.style!==undefined ? terms(t).styles[look.style] : '', poses[look.pose],weights[look.weight],origin[look.origin],look.source==='url' && look.url ? t('Məhsul linki','Product link') : ''].filter(Boolean).join(' · ')}</p>
         </div>
       </div>
       <p>{sample ? t('Təxmini bal. Çatışmayan məlumatlar üçün nümunələr istifadə olunur.',

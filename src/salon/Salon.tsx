@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Brand } from '../Landing'
 import { Arrow } from '../atelier/Details'
 import { restoreLook, saveLook } from './session'
+import { useAvatar } from './useAvatar'
 import { initial } from './model'
 import { Design } from './Design'
 import { Studio } from './Studio'
@@ -15,6 +16,7 @@ export function Salon() {
   const [path, route] = useState(location.pathname)
   const [en, language] = useState(english)
   const [look, update] = useState(restoreLook)
+  const reconstruction = useAvatar(look)
   useEffect(()=>saveLook(look),[look])
   const [session, reset] = useState(0)
   const main = useRef<HTMLElement>(null)
@@ -37,6 +39,8 @@ export function Salon() {
       className={cta ? 'ink-link advance' : undefined} onClick={e => {
         if (to === '/' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
         e.preventDefault()
+        const pending = main.current?.querySelector<HTMLInputElement>('.product[aria-busy=true] input')
+        if (cta && pending) { pending.focus(); return }
         if (cta && main.current?.querySelector<HTMLInputElement>('.measure-grid :invalid, .product :invalid')?.reportValidity() === false) return
         if (path !== to) history.pushState(null, '', url(to))
         route(to)
@@ -57,11 +61,12 @@ export function Salon() {
       </div>
     </header>
     <main id="workspace" ref={main} tabIndex={-1}>
-      <Page key={path+session} look={look} t={t} set={patch => update(old => ({ ...old, ...(typeof patch === 'function' ? patch(old) : patch) }))} next={to => link(to,true)} />
+      <Page reconstruction={reconstruction} key={path+session} look={look} t={t} set={patch => update(old => ({ ...old, ...(typeof patch === 'function' ? patch(old) : patch) }))} next={to => link(to,true)} />
     </main>
-    <div className="session-strip">{t('Məlumatlar yalnız bu vərəqdədir. Yenilədikdə fotolar silinir.',
-      'Settings stay in this tab. Reloading clears photos.')}
+    <div className="session-strip">{t('Ayarlar bu vərəqdə qalır. Yenilədikdə fotolar və model cihazın yaddaşından silinir.',
+      'Settings stay in this tab. Reloading clears local photos and the 3D asset.')}
       <button onClick={()=>{ if (window.confirm(t('Bütün ölçülər və fotolar silinsin?','Clear all details and photos?'))) {
+        reconstruction.clear()
         update(initial)
         reset(n=>n+1)
         main.current?.focus()

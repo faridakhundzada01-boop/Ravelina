@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawFigure } from './figure'
-import { limit, terms, valid, type Controls } from './model'
+import { limit, terms, valid, type View } from './model'
 
 const icons = [
   'M12 7v7l-3 8m3-8 3 8M6 15l2-7 4-1 4 1 2 7',
@@ -8,8 +8,10 @@ const icons = [
   'M13 7l-3 7 4 3 2 5m-6-8-5 8M5 12l3-4 5-1 3 5h4',
 ]
 
-export function Stage({look,set,t}: Controls) {
+export function Stage({look,set,t,reconstruction:job}: View) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const external = !!job.asset && job.mode!=='local'
+  const [viewer, ready] = useState<Awaited<ReturnType<typeof import('./reconstruction').mount>>>()
   const [angle, rotate] = useState(12)
   const [zoom, scale] = useState(1)
   const pointers = useRef(new Map<number, {x:number, y:number}>()).current
@@ -20,7 +22,22 @@ export function Stage({look,set,t}: Controls) {
   const release = (e: React.PointerEvent) => { pointers.delete(e.pointerId) }
   const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), sway:0, velocity:0})
   const {pose,weight,material,color,metrics,size,gender,avatar,texture,cut} = look
+  useEffect(()=>{
+    if (!external || !job.asset) return
+    const target=canvas.current!, asset=job.asset
+    let closed=false, scene:typeof viewer
+    import('./reconstruction').then(m=>m.mount(target,asset)).then(view=>{
+      if (closed) return view.dispose()
+      scene=view
+      ready(view)
+    }).catch(()=>{ if(!closed) {job.warn(true); job.select('local')} })
+    return ()=>{closed=true; scene?.dispose(); ready(undefined)}
+  },[external,job.asset])
   useEffect(() => {
+    if (external) {
+      viewer?.draw(angle,zoom,job.mode==='print',look)
+      return
+    }
     const m = motion.current
     const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2)}
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -52,17 +69,18 @@ export function Stage({look,set,t}: Controls) {
     }
     frame=requestAnimationFrame(render)
     return () => cancelAnimationFrame(frame)
-  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut])
+  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut, external, viewer, job.mode])
   const adjust = (n:number) => scale(v => limit(v+n,.82,1.64))
   const turn = (n:number) => rotate(v => v+n)
   const degrees = (Math.round(angle)%360+360)%360
   const tall = valid(metrics).height
   return <section className="stage dark">
-    <div className="stage-heading"><div className="kicker">{t('3D atelye','3D atelier')}</div>
+    <div className="stage-heading"><div className="kicker">{external ? 'Meshy · 3D' : t('Yerli model','Local model')}</div>
       <h1>{t('Studiya','Studio')}</h1></div>
     <div className="stage-meter sample"><span>{tall ? tall+' cm' : '360°'}</span></div>
     <div className="floor" aria-hidden="true"><i /></div>
-    <canvas ref={canvas} width="900" height="1200" role="slider" tabIndex={0}
+    {external && !viewer && <span className="asset-loading">{t('Model açılır…','Loading model…')}</span>}
+    <canvas key={external?'glb':'local'} ref={canvas} width="900" height="1200" role="slider" tabIndex={0}
       aria-label={t('Manekeni döndər','Rotate mannequin')} aria-valuenow={degrees} aria-valuemin={0} aria-valuemax={360}
       onPointerDown={e => {
         if (e.button !== 0 || pointers.size >= 2) return
@@ -98,8 +116,8 @@ export function Stage({look,set,t}: Controls) {
       <output>{degrees}°</output>
       <button aria-label={t('Sağa döndər','Rotate right')} onClick={() => turn(30)}>→</button>
     </div>
-    <div className="poses">
-      {terms(t).poses.map((label,i) => <button key={i} onClick={() => set({pose:i})} aria-pressed={pose===i}>
+    <div className="poses" role="group" aria-label={t('Yerli manekenin pozaları','Local mannequin poses')}>
+      {terms(t).poses.map((label,i) => <button key={i} onClick={() => {job.select('local'); set({pose:i})}} aria-pressed={!external && pose===i}>
         <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
           <circle cx={i===1 ? 8 : i===2 ? 14 : 12} cy="3.5" r="2"/><path d={icons[i]} /></svg>{label}
       </button>)}

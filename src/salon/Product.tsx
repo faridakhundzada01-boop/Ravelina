@@ -5,7 +5,9 @@ import { textile } from './mapping'
 type Metadata = {name?:string, material?:string, color?:string, size?:string, brand?:string, image?:string}
 
 function infer(link: string, data: Metadata = {}) {
-  const words = [data.color,data.material,data.size,data.name,new URL(link).pathname]
+  let path
+  try { path=new URL(link).pathname } catch { return {} }
+  const words = [data.color,data.material,data.size,data.name,path]
     .join(' ').toLowerCase().split(/[^a-z]+/)
   const patch: Partial<Look> = {}
   const choose = (tags:string[]) => tags.findIndex(tag=>words.includes(tag))
@@ -48,7 +50,7 @@ export function Product({look,set,t}: Controls) {
       if (!controller.signal.aborted) report('error')
     }
   }
-  return <form className="product" onSubmit={e=>{e.preventDefault();apply()}}>
+  return <form className="product" aria-busy={status==='busy'} onSubmit={e=>{e.preventDefault();apply()}}>
     <label className="entry">{t('Məhsul linki','Product URL')}
       <input type="url" name="product" autoComplete="off" placeholder="https://…" value={look.url} maxLength={2048}
         pattern="https://.+" required onChange={e=>{

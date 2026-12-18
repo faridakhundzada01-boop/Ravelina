@@ -44,6 +44,8 @@ If npm is unavailable, run `node scripts/preview-server.mjs` and open http://127
 
 ## API and providers
 
+See [four-view avatar setup and privacy](docs/AVATAR.md) for the optional Meshy integration. Studio uses `/api/avatar/provider`, `/api/avatar/reconstruct`, `/api/avatar/status` and `/api/avatar/model`. The single-image `/api/three-d` adapter remains available for compatibility.
+
 - `GET /health` returns service status.
 - `POST /api/tryon` accepts multipart `body` and `clothing` images plus `country`, `language`, `occasion`, `weather`, `age`, `garment_type` and `reference_color`. It returns a JPEG data URL, scores and fit notes.
 - `POST /api/score` accepts JSON with the same context and `garment_color` and returns heuristic scores.

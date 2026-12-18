@@ -229,10 +229,18 @@ def verify_salon(page, width):
     page.get_by_role("link", name="Mənim dizaynım", exact=True).click()
     page.get_by_role("button", name="EN", exact=True).click()
     expect(page.get_by_role("button", name="Male", exact=True)).to_have_attribute("aria-pressed", "true")
-    for choice in (0, 1, 0):
-        page.locator(".portraits button").nth(choice).press("Enter")
-    expect(page.locator(".tags button").first).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".provider")).to_contain_text("3D provider not configured")
     page.locator(".tags button").nth(2).click()
+    expect(page.locator(".style-sheet")).to_contain_text("Romantic")
+    page.get_by_role("button", name="Retake quiz").click()
+    page.locator(".portraits button").first.click()
+    page.locator(".quiz-footer button").click()
+    for step, choice in zip(("Tops", "Silhouette", "Footwear", "Accessories", "Color palette"),
+                            (0, 1, 1, 1, 1), strict=True):
+        expect(page.locator(".style-sheet p")).to_contain_text(step)
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        page.locator(".portraits button").nth(choice).press("Enter")
+    expect(page.locator(".style-sheet p")).to_contain_text("Streetwear · Cool neutrals")
     for field, n in zip(page.locator(".measure-grid input").all(), (31, 172, 64, 90, 70, 94, 39, 79, 38), strict=True):
         field.fill(str(n))
     uploads = []
@@ -253,14 +261,23 @@ def verify_salon(page, width):
     page.get_by_label("City", exact=True).fill("Baku")
     page.get_by_role("button", name="Forecast").click()
     expect(page.get_by_role("status")).to_contain_text("80%")
+    page.route("https://ipapi.co/json/", lambda r: r.fulfill(
+        json={"city": "Baku", "latitude": 40.377, "longitude": 49.892},
+        headers={"Access-Control-Allow-Origin": "*"}))
+    with page.expect_request("**/api/weather") as approx:
+        page.get_by_role("button", name="Estimate location by IP").click()
+    assert approx.value.post_data_json == {"latitude": 40.4, "longitude": 49.9}
+    expect(page.get_by_role("status")).to_contain_text("IP ≈ Baku")
     page.context.grant_permissions(["geolocation"])
     page.context.set_geolocation({"latitude": 40.377, "longitude": 49.892})
     with page.expect_request("**/api/weather") as weather:
         page.get_by_role("button", name="Locate me").click()
     assert weather.value.post_data_json == {"latitude": 40.4, "longitude": 49.9}
+    expect(page.get_by_role("status")).not_to_contain_text("IP ≈")
     expect(page.get_by_role("status")).to_contain_text("80%")
     page.get_by_role("link", name="Enter studio").click()
     expect(page).to_have_url(base + "/studio?lang=en")
+    expect(page.locator(".profile-line")).to_contain_text("Streetwear · Cool neutrals")
     stage = page.get_by_role("slider", name="Rotate mannequin")
     stage.press("ArrowRight")
     expect(stage).to_have_attribute("aria-valuenow", "22")
@@ -305,7 +322,9 @@ def verify_salon(page, width):
     assert score.value.ok
     data = score.value.request.post_data_json
     assert data["gender"] == "male" and data["measurements"]["height"] == 172
-    assert data["weather"] == "rainy" and data["style"] == 2 and data["size"] == "XL"
+    assert data["weather"] == "rainy" and data["style"] == 4 and data["size"] == "XL"
+    assert data["undertone"] == "cool" and data["reference_color"] == "#384559"
+    expect(page.locator(".look-index")).to_contain_text("Streetwear")
     assert data["material"] == 1 and data["age"] == 31
     assert "avatar_width" in data and "avatar_depth" in data and "photos" not in data
     expect(page).to_have_url(base + "/analysis?lang=en")
@@ -323,9 +342,14 @@ def verify_salon(page, width):
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.go_back()
     expect(page.get_by_label("Brand", exact=True)).to_have_value("Atelier")
+    page.get_by_role("button", name="Product URL").click()
+    expect(page.locator(".product-status img")).to_be_visible()
+    page.get_by_role("button", name="Upload image").click()
+    expect(page.locator(".file-slot img")).to_be_visible()
     expect(page.get_by_role("button", name="Walking")).to_have_attribute("aria-pressed", "true")
     page.get_by_role("link", name="My design").click()
     expect(page.get_by_label("Height", exact=True)).to_have_value("172")
+    expect(page.locator(".views img")).to_have_count(5)
     page.reload()
     expect(page.get_by_label("Height", exact=True)).to_have_value("172")
     expect(page.locator(".views img")).to_have_count(0)
@@ -333,6 +357,64 @@ def verify_salon(page, width):
     assert "data:image" not in page.evaluate("JSON.stringify(sessionStorage)")
     assert not uploads, "Inner routes must keep photos in the browser"
     page.unroute("**/api/weather")
+    page.evaluate("""() => {
+        navigator.geolocation.getCurrentPosition = (_,fail) => fail({code:1})
+    }""")
+    page.get_by_role("button", name="Locate me").click()
+    expect(page.get_by_role("status")).to_contain_text("Location denied")
+    if width == 1440:
+        verify_reconstruction(page, base, fixture, photo)
+
+
+def verify_reconstruction(page, base, fixture, photo):
+    # A known, self-contained GLB exercises the viewer without transmitting photos to Meshy.
+    model = page.request.post(base + "/api/three-d", multipart={"image": fixture})
+    assert model.ok and model.body().startswith(b"glTF")
+    calls = []
+
+    def intercept(route):
+        req = route.request
+        calls.append(req.method)
+        if req.url.endswith("provider"):
+            return route.fulfill(json={"configured": True, "provider": "Meshy"})
+        if req.method == "POST":
+            assert req.post_data_buffer.count(b"filename=") == 4
+            assert b'filename="face' not in req.post_data_buffer
+            return route.fulfill(status=202, json={"job": "example"})
+        assert req.headers["x-avatar-job"] == "example"
+        if req.method == "DELETE":
+            return route.fulfill(status=204)
+        if req.url.endswith("status"):
+            if len(calls) == 3:
+                return route.fulfill(json={"state": "pending", "progress": 65})
+            return route.fulfill(json={"state": "ready", "progress": 100})
+        return route.fulfill(body=model.body(), content_type="model/gltf-binary")
+
+    page.route("**/api/avatar/*", intercept)
+    page.reload()
+    for view in ("Front", "Back", "Left", "Right", "Face"):
+        page.get_by_label(view, exact=True).set_input_files(photo)
+    expect(page.locator(".views img")).to_have_count(5)
+    build = page.get_by_role("button", name="Build 3D model")
+    expect(build).to_be_disabled()
+    assert calls == ["GET"]
+    page.get_by_role("checkbox").check()
+    build.click()
+    expect(page.locator(".provider")).to_contain_text("65%")
+    expect(page.get_by_text("3D model ready", exact=False)).to_be_visible(timeout=10000)
+    page.get_by_role("link", name="Enter studio").click()
+    expect(page.locator(".stage canvas[data-engine]")).to_be_visible(timeout=15000)
+    expect(page.locator(".asset-loading")).to_have_count(0)
+    before = page.locator(".stage canvas").screenshot()
+    page.get_by_role("button", name="Projection", exact=True).click()
+    page.get_by_role("button", name="Burgundy", exact=True).click()
+    assert page.locator(".stage canvas").screenshot() != before
+    page.get_by_role("button", name="Walking").click()
+    expect(page.locator(".stage canvas[data-engine]")).to_have_count(0)
+    assert calls == ["GET", "POST", "GET", "GET", "GET", "DELETE"]
+    page.get_by_role("button", name="Remove model").click()
+    expect(page.locator(".model-modes")).to_have_count(0)
+    page.unroute("**/api/avatar/*")
 
 
 if __name__ == "__main__":

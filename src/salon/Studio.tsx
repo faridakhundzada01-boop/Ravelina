@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { Provider } from './Provider'
 import { textile } from './mapping'
 import { Body } from './Body'
 import { Product } from './Product'
@@ -20,20 +20,23 @@ export function Studio(props: View) {
   const {look,set,t,next} = props
   const {fabrics,weights,origin,colors,cuts} = terms(t)
   const file = look.source === 'file'
-  const previous = useRef<Partial<View['look']>>({color:palette[0]})
   return <div className="spread studio-book">
     <Stage {...props} />
     <section className="paper garment-panel">
       <div className="kicker">{t('Virtual sınaq','Virtual fitting')}</div>
       <h2>{t('Geyim','Garment')} <em>{t('seçimi','selection')}</em></h2>
+      {look.style!==undefined && <p className="profile-line">{terms(t).styles[look.style]}
+        {look.undertone && ' · '+(look.undertone==='warm'?t('İsti neytrallar','Warm neutrals'):t('Soyuq neytrallar','Cool neutrals'))}</p>}
       <Body {...props} compact />
+      <Provider {...props} compact />
       <div className="source">
         {[t('Şəkil yüklə','Upload image'),t('Məhsul linki','Product URL')].map((label,i) =>
           <button key={i} aria-pressed={file === !i} onClick={() => {
             if (file === !i) return
-            const {texture,garment,product,color}=look
-            set({source:i ? 'url' : 'file', garment:undefined, product:undefined, texture:undefined, ...previous.current})
-            previous.current={texture,garment,product,color}
+            const {texture,garment,product,color,cut,size,material,weight,brand,origin}=look
+            const inactive = garment || product ? {texture,garment,product,color,cut,size,material,weight,brand,origin} : undefined
+            set({source:i ? 'url' : 'file', garment:undefined, product:undefined, texture:undefined, color:palette[0],
+              ...look.inactive, inactive})
           }}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path d={i ? 'M10 7l3-3a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 0 1-7-7l3-3m1 6 8-8' : 'M3 15v6h18v-6M12 16V3M6 9l6-6 6 6'} /></svg>
@@ -44,7 +47,7 @@ export function Studio(props: View) {
         <Pattern /><div><strong>{t('Şəkli seç və ya sürüşdür','Choose or drop an image')}</strong>
           <small>JPG, PNG, WebP · 5 MB</small></div>
       </Upload> : <Product {...props} />}
-      <button type="button" className="see-fitting" onClick={()=>document.querySelector('canvas')?.focus()}>
+      <button type="button" className="see-fitting" onClick={()=>document.querySelector<HTMLCanvasElement>('.stage canvas')?.focus()}>
         {t('Manekenə bax','See fit on mannequin')} ↑
       </button>
       <Choice label={t('Biçim','Cut')} value={look.cut} choices={cuts} select={cut=>set({cut})}/>

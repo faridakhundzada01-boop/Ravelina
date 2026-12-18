@@ -84,6 +84,18 @@
   .salon .discard { width: 2.75rem; height: 2.75rem; }
 }
 
+.provider { border-block:1px solid var(--rule); padding:.8rem 0; margin:.8rem 0; font-size:var(--fine); overflow-wrap:anywhere; }
+.provider strong, .profile-line { display:block; color:var(--oxblood); margin-bottom:.2rem; }
+.profile-line { font:italic 500 1.4rem var(--display); }
+.provider label { display:block; margin:.5rem 0; }
+.provider input { accent-color:var(--oxblood); }
+.salon .provider :is(summary,button,a) { cursor:pointer; color:var(--oxblood); font-size:var(--fine); text-decoration:underline; }
+.salon .provider summary { padding-top:.35rem; }
+.salon .provider button { padding:.55rem 0; margin-right:1rem; min-height:2.75rem; }
+.provider a + button { margin-left:1rem; }
+.salon .provider button:disabled { opacity:.6; cursor:default; }
+.salon .model-modes [aria-pressed=true] { color:var(--ink); font-weight:700; text-decoration:none; }
+.asset-loading { position:absolute; top:48%; width:100%; text-align:center; }
 .salon .session-strip {
   padding: 1rem var(--trim); display: flex; justify-content: space-between; gap: 1.2rem;
   color: var(--champagne); border-top: 1px solid var(--hairline); font-size: var(--fine); align-items: center;

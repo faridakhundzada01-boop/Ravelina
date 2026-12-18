@@ -1,9 +1,9 @@
 import { shape } from './mapping'
 import { limit, palette, sizes, terms, valid, type Look, type Translate } from './model'
 
-export const reference = (style=0) => [4,2,3,1].map(i => palette[i])[style]
+export const reference = (style=0, undertone?: Look['undertone']) => palette[undertone ? (undertone==='warm'?3:4) : [4,2,3,1,5][style]]
 
-export function review(look: Look, t: Translate, harmony: number, serverFit?: number) {
+export function review(look: Look, t: Translate, harmony: number, serverFit?: number, serverStyle?: number) {
   const {material,weight,style=0,occasion,origin,forecast,size} = look
   const {styles,colors} = terms(t)
   const m = valid(look.metrics)
@@ -20,7 +20,7 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
   const wet = (forecast?.rain ?? 0) >= 50, windy = (forecast?.wind ?? 0) >= 30
   const warmth = weight + [0,-.35,.6,-.5,0][material]
   const mismatch = Math.abs(warmth-target)
-  const preferred = [[0,2,3],[0,3],[1,3],[1,4]][style].includes(material)
+  const preferred = [[0,2,3],[0,3],[1,3],[1,4],[0,4]][style].includes(material)
   const suited = [[0,3,4],[0,1,2],[1,2],[4]][occasion].includes(material)
   const notes = [
     {
@@ -35,10 +35,11 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
     },
     {
       title: t('Şəxsi stil','Personal style'),
-      score: harmony*.55+(preferred?45:27),
+      score: serverStyle ?? harmony*.55+(preferred?45:27),
       text: (look.style === undefined ? t('Nümunə stil','Sample style') : t('Seçimin','Your preference'))+' · '+styles[style]+'. '+
         [t('Düz kəsimli pencək seç.','Add a tailored blazer.'),t('Eyni tonun iki çalarını birləşdir.','Layer two shades of the same tone.'),
-          t('Yumşaq, axıcı ətəklə tamamla.','Add a softly draped skirt.'),t('Bordo kəmərlə kontrast yarat.','Try a burgundy belt for contrast.')][style]
+          t('Yumşaq, axıcı ətəklə tamamla.','Add a softly draped skirt.'),t('Bordo kəmərlə kontrast yarat.','Try a burgundy belt for contrast.'),
+          t('Geniş cins və idman ayaqqabısı seç.','Try loose denim and high-top trainers.')][style]
     },
     {
       title: t('Hava və iqlim','Weather & climate'),
@@ -73,7 +74,7 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
     t('Satin midi ətək və nazik qayışlı ayaqqabı ilə tamamla.','Try a satin midi skirt and strappy heels.'),
     t('Elastik şalvar və yüngül idman ayaqqabısı seç.','Add stretch trousers and lightweight trainers.'),
   ][occasion]
-  const accents = (look.color===palette[1] ? [0,2,3] : look.color===palette[2] ? [3,1,0] : [1,4,2])
+  const accents = (look.undertone==='warm' ? [3,1,0] : look.undertone==='cool' ? [4,2,0] : look.color===palette[1] ? [0,2,3] : look.color===palette[2] ? [3,1,0] : [1,4,2])
     .map(i=>({tone:palette[i],name:colors[i]}))
   return {notes,pairing,accents,score:Math.round(notes.reduce((sum,n)=>sum+n.score,0)/notes.length),
     sample: !gaps.length || !forecast || look.style===undefined, size:sizes[size]}
