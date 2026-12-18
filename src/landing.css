@@ -262,3 +262,11 @@ html:has(.landing) { scroll-padding-top: 4.25rem; scroll-behavior: smooth; }
   .silk, .cover-art { transform: none !important; }
   .landing *, .landing *::after, .landing *::before { animation: none !important; transition: none !important; }
 }
+
+.landing .skip-link {
+  position: fixed; top: .6rem; left: 1rem; z-index: 12; background: var(--obsidian);
+  padding: .8rem 1.3rem; color: var(--gold); transform: translateY(-180%);
+}
+.landing .skip-link:focus { transform: none; }
+.landing .setup-link { display: inline-block; color: var(--oxblood); margin-top: 1.4rem; border-bottom: 1px solid; }
+.landing .setup-link:hover { color: var(--ink); }

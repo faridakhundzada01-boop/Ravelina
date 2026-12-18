@@ -14,6 +14,8 @@ def verify_atelier(page, width):
     expect(page.locator(".opening")).to_be_hidden()
     assert not page.locator(".loose-thread path").evaluate("el => el.getAnimations().length")
 
+    page.keyboard.press("Tab")
+    expect(page.locator(".skip-link")).to_be_focused()
     header = page.locator("header")
     for item in header.locator("a:visible, select").all():
         page.keyboard.press("Tab")
@@ -149,7 +151,8 @@ def verify(browser, width, height):
                             has_touch=width == 390, is_mobile=width == 390)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" and not (
+        message.location.get("url", "").endswith("/api/product") and "422" in message.text) else None)
     try:
         page.goto(os.getenv("RAVELINA_TEST_URL", "http://localhost:8080"))
         verify_atelier(page, width)
@@ -218,7 +221,14 @@ def verify_salon(page, width):
         if width == 390 and path == "studio":
             verify_touch(page)
     expect(page.locator(".salon nav a")).to_have_text(["Ana səhifə", "Mənim dizaynım", "Studiya", "Təhlil"])
+    page.goto(base + "/onboarding")
+    expect(page.get_by_role("heading", name="İlk addım")).to_be_visible()
+    page.get_by_role("button", name="Kişi", exact=True).click()
+    page.reload()
+    expect(page.get_by_role("button", name="Kişi", exact=True)).to_have_attribute("aria-pressed", "true")
+    page.get_by_role("link", name="Mənim dizaynım", exact=True).click()
     page.get_by_role("button", name="EN", exact=True).click()
+    expect(page.get_by_role("button", name="Male", exact=True)).to_have_attribute("aria-pressed", "true")
     for choice in (0, 1, 0):
         page.locator(".portraits button").nth(choice).press("Enter")
     expect(page.locator(".tags button").first).to_have_attribute("aria-pressed", "true")
@@ -232,6 +242,12 @@ def verify_salon(page, width):
     expect(page.locator(".views img")).to_have_count(1)
     page.get_by_role("button", name="Remove · Front").click()
     expect(page.locator(".views img")).to_have_count(0)
+    avatar = page.locator(".base-body canvas")
+    original = avatar.evaluate("c=>c.toDataURL()")
+    for view in ("Front", "Back", "Left", "Right", "Face"):
+        page.get_by_label(view, exact=True).set_input_files(photo)
+    expect(page.locator(".views img")).to_have_count(5)
+    assert avatar.evaluate("c=>c.toDataURL()") != original
     page.route("**/api/weather", lambda route: route.fulfill(json={
         "place": "Baku, AZ", "day": "2026-01-01", "low": 6, "high": 12, "rain": 80, "wind": 25}))
     page.get_by_label("City", exact=True).fill("Baku")
@@ -249,6 +265,10 @@ def verify_salon(page, width):
     stage.press("ArrowRight")
     expect(stage).to_have_attribute("aria-valuenow", "22")
     page.wait_for_function("document.querySelector('canvas').getContext('2d').getImageData(450,420,1,1).data[3] > 0")
+    male = stage.evaluate("c=>c.toDataURL()")
+    page.get_by_role("button", name="Female", exact=True).click()
+    page.wait_for_function("previous => document.querySelector('canvas').toDataURL() !== previous", arg=male)
+    page.get_by_role("button", name="Male", exact=True).click()
     standing = stage.screenshot()
     page.get_by_role("button", name="Seated").click()
     assert stage.screenshot() != standing
@@ -258,12 +278,36 @@ def verify_salon(page, width):
     page.get_by_role("textbox", name="Product URL").fill("https://example.test/silk-burgundy-xl")
     page.get_by_label("Brand", exact=True).fill("Atelier")
     expect(page.get_by_label("Material", exact=True)).to_have_value("1")
+    page.get_by_role("textbox", name="Product URL").fill("https://127.0.0.1/")
+    with page.expect_response("**/api/product") as blocked:
+        page.get_by_role("button", name="Try on", exact=True).click()
+    assert blocked.value.status == 422
+    expect(page.locator(".product-status")).to_contain_text("Upload an image")
+    page.get_by_role("textbox", name="Product URL").fill("https://example.test/jacket")
+    page.route("**/api/product", lambda r: r.fulfill(json={
+        "name": "Silk jacket", "image": preview.json()["preview"], "size": "XL", "brand": "Atelier"}))
+    prev = stage.evaluate("c=>c.toDataURL()")
+    page.get_by_role("button", name="Try on", exact=True).click()
+    expect(page.locator(".product-status img")).to_be_visible()
+    page.wait_for_function("prev => document.querySelector('canvas').toDataURL() !== prev", arg=prev)
+    expect(page.get_by_label("Cut", exact=True)).to_have_value("2")
+    page.get_by_role("link", name="View analysis").click()
+    expect(page.locator(".look-index img")).to_be_visible()
+    page.get_by_role("link", name="Back to studio").click()
+    page.unroute("**/api/product")
     page.get_by_role("button", name="Upload image").click()
+    prev = stage.evaluate("c=>c.toDataURL()")
     page.get_by_label("Garment file").set_input_files(photo)
     expect(page.locator(".file-slot img")).to_be_visible()
+    page.wait_for_function("prev => document.querySelector('canvas').toDataURL() !== prev", arg=prev)
     with page.expect_response("**/api/score") as score:
         page.get_by_role("link", name="View analysis").click()
     assert score.value.ok
+    data = score.value.request.post_data_json
+    assert data["gender"] == "male" and data["measurements"]["height"] == 172
+    assert data["weather"] == "rainy" and data["style"] == 2 and data["size"] == "XL"
+    assert data["material"] == 1 and data["age"] == 31
+    assert "avatar_width" in data and "avatar_depth" in data and "photos" not in data
     expect(page).to_have_url(base + "/analysis?lang=en")
     expect(page.locator(".look-index")).to_contain_text("Atelier · Silk · XL")
     expect(page.locator(".look-index img")).to_be_visible()
@@ -282,6 +326,11 @@ def verify_salon(page, width):
     expect(page.get_by_role("button", name="Walking")).to_have_attribute("aria-pressed", "true")
     page.get_by_role("link", name="My design").click()
     expect(page.get_by_label("Height", exact=True)).to_have_value("172")
+    page.reload()
+    expect(page.get_by_label("Height", exact=True)).to_have_value("172")
+    expect(page.locator(".views img")).to_have_count(0)
+    expect(page.locator(".base-body")).to_contain_text("Estimated from photos")
+    assert "data:image" not in page.evaluate("JSON.stringify(sessionStorage)")
     assert not uploads, "Inner routes must keep photos in the browser"
     page.unroute("**/api/weather")
 

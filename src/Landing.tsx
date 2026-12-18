@@ -105,6 +105,7 @@ export function Landing() {
   </div>
 
   return <div className="landing" id="top">
+    {!auth && <a className="skip-link" href="#workspace">{t.skip}</a>}
     {!auth && !location.hash && <div className="opening" aria-hidden="true"><Monogram /></div>}
     <header ref={header} className={auth ? 'masthead dark account-bar' : 'masthead dark'}>
       {auth && <a className="home-link" href={localized('/')}><Arrow direction="left" />{t.home}</a>}
@@ -129,9 +130,9 @@ export function Landing() {
       </div>
     </header>
     {auth ? <AccountView t={t} studio={localized('/studio')} /> : <>
-      <main>
+      <main id="workspace" tabIndex={-1}>
         <Hero t={t} index={index} change={change} studio={localized('/studio')} />
-        <Chapters t={t} index={index} change={change} />
+        <Chapters setup={localized('/onboarding')} t={t} index={index} change={change} />
       </main>
       <footer className="finale dark">
         <Monogram />

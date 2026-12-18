@@ -83,3 +83,42 @@
   .salon .languages button { min-width: 2.75rem; }
   .salon .discard { width: 2.75rem; height: 2.75rem; }
 }
+
+.salon .session-strip {
+  padding: 1rem var(--trim); display: flex; justify-content: space-between; gap: 1.2rem;
+  color: var(--champagne); border-top: 1px solid var(--hairline); font-size: var(--fine); align-items: center;
+}
+.salon .session-strip button { flex: none; color: var(--gold); text-decoration: underline; min-height: 2.75rem; }
+.base-body { display: flex; align-items: center; gap: 1.1rem; margin: 0 0 1.3rem; }
+.base-body canvas { flex: none; width: 4.5rem; background: #372c26; }
+.base-body > div { flex: 1; min-width: 0; }
+.body-switch { display: flex; margin-bottom: .4rem; }
+.salon .body-switch button, .salon .product button {
+  flex: 1; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--rule);
+  font-size: .85rem; transition: background .3s var(--ease),color .3s var(--ease);
+}
+.body-switch button:hover { border-color: var(--oxblood); }
+.salon .body-switch [aria-pressed=true], .salon .product button { background: var(--ink); color: var(--champagne); }
+.salon .product button:hover { background: var(--oxblood); }
+.salon .product { grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .8rem; }
+.product-status { display: flex; gap: .7rem; align-items: center; grid-column: 1/-1; }
+.product-status img { width: 3rem; height: 3.3rem; object-fit: contain; }
+.product .entry input:placeholder-shown + small { display: none; }
+.garment-panel .base-body { margin-bottom: .5rem; }
+.garment-panel .file-slot, .garment-panel .product { margin-bottom: 1rem; }
+.garment-panel .file-slot { height: clamp(7rem,13vh,9rem); }
+.salon .garment-panel { padding-block: 2rem; }
+.garment-panel .options { gap: 1rem 1.4rem; margin-top: 1.1rem; }
+.garment-panel .source { margin-bottom: 1rem; }
+.salon .look-index > div { min-width: 0; }
+.salon :is(.weather-form, .look-index) { overflow-wrap: anywhere; }
+.salon .entry option { background: var(--paper); color: var(--ink); }
+@media (min-width: 56.01rem) {
+  .salon .stage { position: sticky; top: 0; align-self: start; height: max(45rem, calc(100svh - var(--bar))); }
+  .studio-book { background: var(--obsidian); }
+}
+@media (max-width: 56rem) {
+  .salon .garment-panel { padding-top: 1.6rem; }
+  .salon .garment-panel h2 { margin-bottom: 1.1rem; }
+  .salon .session-strip { flex-wrap: wrap; gap: .2rem; }
+}

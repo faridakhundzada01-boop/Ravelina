@@ -76,3 +76,8 @@
   .hues :is(button,label)::before { content: ''; position: absolute; inset: -.35rem; }
   .hues input { transform: scale(1.25); }
 }
+
+.garment-panel .see-fitting { display: none; }
+@media (max-width: 56rem) {
+  .garment-panel .see-fitting { display: block; color: var(--oxblood); font-weight: 650; padding-block: .8rem; margin-bottom: .5rem; }
+}

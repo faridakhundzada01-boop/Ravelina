@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Arrow } from '../atelier/Details'
 import { metrics, terms, type Controls, type View } from './model'
 import { Weather } from './Weather'
+import { Body } from './Body'
+import { mapPhoto } from './mapping'
 import { Upload } from './Fields'
 import './design.css'
 
@@ -19,7 +21,8 @@ function Quiz({look, set, t}: Controls) {
     t('İki favoritindən hansını geyinərdin?','Which finalist would you wear?')]
   return <section className="dark style-sheet">
     <div className="kicker">{t('Stil testi','Style quiz')} · {look.style === undefined ? '0' + (answers.length+1) + ' / 03' : t('Nəticə','Result')}</div>
-    <h1>{t('Mənim','My')} <em>{t('dizaynım','design')}</em></h1>
+    <h1>{location.pathname==='/onboarding' ? <>{t('İlk','First')} <em>{t('addım','fitting')}</em></> :
+      <>{t('Mənim','My')} <em>{t('dizaynım','design')}</em></>}</h1>
     <p aria-live="polite">{look.style === undefined ? titles[answers.length] :
       t('Stiliniz','Your style') + ' · ' + styles[look.style]}</p>
     <div className="portraits">
@@ -59,24 +62,31 @@ export function Design(props: View) {
     <section className="paper measurements">
       <div className="kicker">{t('Şəxsi profil','Personal profile')}</div>
       <h2>{t('Bədən','Body')} <em>{t('ölçüləri','measurements')}</em></h2>
+      <Body {...props} />
       <div className="measure-grid">{metrics.map(([key, az, en, unit, min, max]) =>
         <label className="entry" key={key}>{t(az,en)}
-          <input type="number" step={key==='age' ? 1 : .1} min={min} max={max} placeholder="—"
+          <input type="number" name={key} autoComplete="off" inputMode={key==='age'?'numeric':'decimal'} step={key==='age' ? 1 : .1} min={min} max={max} placeholder="—"
             aria-label={t(az,en)} value={look.metrics[key] ?? ''}
             onChange={e => set({metrics: {...look.metrics, [key]: e.target.value}})} />
           <span>{unit}</span><small>{min}–{max}</small>
         </label>)}</div>
       <Weather {...props} />
-      <h3>{t('Avatar fotoları','Avatar photos')} <i>· {look.photos.filter(Boolean).length} / 5</i></h3>
+      <h3>{t('Avatar fotoları','Avatar photos')} <i>· {look.avatar.filter(Boolean).length} / 5</i></h3>
       <div className="views">{angles.map((label,i) => <div key={i}>
-        <Upload label={label} file={look.photos[i]} t={t} choose={file => {
-          const photos = look.photos.slice()
-          photos[i] = file
-          set({photos})
-        }}><Guide angle={i} /><b>+</b></Upload>
+        <Upload label={label} file={look.photos[i]} applied={!!look.avatar[i]} t={t} choose={(file,bitmap) => {
+          const sample = bitmap ? mapPhoto(bitmap,i) : null
+          set(old => {
+            const photos = old.photos.slice(), avatar = old.avatar.slice()
+            avatar[i] = sample
+            photos[i] = file
+            return {photos,avatar}
+          })
+        }}><Guide angle={i} /><b>{look.avatar[i] ? '✓' : '+'}</b></Upload>
         {label}{i === 4 && '*'}
       </div>)}</div>
       <small>{t('Tam boy, dik durun. *Üz fotosu istəyə bağlıdır. Fotolar yalnız bu səhifənin yaddaşında qalır.','Stand straight, head to toe. *Face optional. Photos stay in memory on this page.')}</small>
+      <small>{t('Xarici 3D xidmət qoşulmayıb. Rəng və proporsiyalar cihazda təxmin edilir. Üz fotosu səthə çəkilir.',
+        'External 3D reconstruction is off. Tone and proportions are estimated locally. A face photo is projected onto the surface.')}</small>
       {next('/studio')}
     </section>
   </div>

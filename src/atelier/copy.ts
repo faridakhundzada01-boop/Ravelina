@@ -1,6 +1,6 @@
 const az = {
   signIn: 'Daxil ol', signUp: 'Qeydiyyatdan keç', studio: 'Studiyanı sına',
-  home: 'Ana səhifə', language: 'Dil', atelier: 'Atelye', quiz: 'Stil testi', closet: 'Qarderob',
+  skip: 'Məzmuna keç', home: 'Ana səhifə', language: 'Dil', atelier: 'Atelye', quiz: 'Stil testi', closet: 'Qarderob',
   title: 'Stilini', accent: 'özün biç.', label: 'Rəqəmsal moda atelyesi',
   intro: 'Geyimi öz üzərində gör, parçanın axınını izlə və sənə yaraşan üslubu tap.',
   scroll: 'Kəşf et', city: 'Bakı', fit: '3D maneken',
@@ -22,14 +22,14 @@ const az = {
     create: 'Hesab yarat', welcome: ['Xoş', 'gəldin.'], join: ['Bizə', 'qoşul.'],
     email: 'E-poçt', password: 'Şifrə', show: 'Şifrəni göstər', hide: 'Şifrəni gizlət',
     emailHint: 'ad@example.com', invalidEmail: 'Düzgün e-poçt ünvanı yaz.', missingPassword: 'Şifrəni yaz.',
-    guest: 'Studiyaya qonaq kimi keç', preview: 'Hesablar tezliklə açılacaq. Sınaq məlumatları yaz.',
+    setup: 'Avatarını hazırla', guest: 'Studiyaya qonaq kimi keç', preview: 'Hesablar tezliklə açılacaq. Sınaq məlumatları yaz.',
     pending: 'Hesab xidməti hələ aktiv deyil. Məlumat göndərilmədi.',
     seam: 'Əl tikməsi', pause: 'Tikişi dayandır', play: 'Tikişə davam et',
   },
 }
 const en: typeof az = {
   signIn: 'Sign in', signUp: 'Sign up', studio: 'Try the studio',
-  home: 'Home', language: 'Language', atelier: 'Atelier', quiz: 'Style quiz', closet: 'Wardrobe',
+  skip: 'Skip to content', home: 'Home', language: 'Language', atelier: 'Atelier', quiz: 'Style quiz', closet: 'Wardrobe',
   title: 'Make it', accent: 'your style.', label: 'Digital fashion atelier',
   intro: 'See the fit, feel the drape and find the pieces that make a look your own.',
   scroll: 'Explore', city: 'Baku', fit: '3D form',
@@ -51,7 +51,7 @@ const en: typeof az = {
     create: 'Create account', welcome: ['Welcome', 'back.'], join: ['Join', 'Ravelina.'],
     email: 'Email', password: 'Password', show: 'Show password', hide: 'Hide password',
     emailHint: 'name@example.com', invalidEmail: 'Enter a valid email address.', missingPassword: 'Enter a password.',
-    guest: 'Continue to Studio as guest', preview: 'Accounts are coming soon. Use sample details only.',
+    setup: 'Set up your avatar', guest: 'Continue to Studio as guest', preview: 'Accounts are coming soon. Use sample details only.',
     pending: 'Accounts aren’t available yet. Nothing was sent.',
     seam: 'Hand embroidery', pause: 'Pause stitching', play: 'Resume stitching',
   },

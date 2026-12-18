@@ -97,6 +97,8 @@ export function AccountView({ t, studio }: { t: Labels, studio: string }) {
             <p id="access-status" role="status">{labels[status]}</p>
             <button className="ink-link enter-studio" type="submit">{actions[tab]}<Arrow /></button>
           </form>
+          {tab===1 && <a className="guest" href={studio.replace('/studio','/onboarding')}>
+            {labels.setup}<Arrow /></a>}
           <a href={studio} className="guest">{labels.guest}<Arrow /></a>
         </div>
       </div>

@@ -19,7 +19,7 @@ export function Stage({look,set,t}: Controls) {
   }
   const release = (e: React.PointerEvent) => { pointers.delete(e.pointerId) }
   const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), sway:0, velocity:0})
-  const {pose,weight,material,color,metrics,size} = look
+  const {pose,weight,material,color,metrics,size,gender,avatar,texture,cut} = look
   useEffect(() => {
     const m = motion.current
     const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2)}
@@ -52,7 +52,7 @@ export function Stage({look,set,t}: Controls) {
     }
     frame=requestAnimationFrame(render)
     return () => cancelAnimationFrame(frame)
-  }, [pose, angle, zoom, metrics, material, weight, color, size])
+  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut])
   const adjust = (n:number) => scale(v => limit(v+n,.82,1.64))
   const turn = (n:number) => rotate(v => v+n)
   const degrees = (Math.round(angle)%360+360)%360

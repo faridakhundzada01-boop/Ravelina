@@ -81,7 +81,7 @@ const spreads = [
   ['form', DressForm], ['fabric', Fabric], ['quiz', Quiz], ['weather', Weather], ['wardrobe', Wardrobe],
 ] as const
 
-export function Chapters({ t, index, change }: LookProps) {
+export function Chapters({ t, index, change, setup }: LookProps & {setup:string}) {
   return <section id="atelier" className="story" aria-label={t.atelier}>
     <Stitch />
     {spreads.map(([id, Preview], i) => {
@@ -91,6 +91,7 @@ export function Chapters({ t, index, change }: LookProps) {
           <div className="kicker"><span>0{i + 1}</span>{label}</div>
           <h2 id={id + '-title'}>{title} <em>{accent}</em></h2>
           <p>{text}</p>
+          {id==='quiz' && <a className="setup-link" href={setup}>{t.account.setup} →</a>}
         </div>
         <div className="study"><Preview t={t} index={index} change={change} /></div>
       </article>

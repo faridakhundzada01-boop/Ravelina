@@ -1,3 +1,6 @@
+import type { Paint, Texture } from './surface'
+
+export type ViewSample = { tone: Paint, ratio: number, face?: Texture }
 export type Translate = (az: string, en: string) => string
 export type Forecast = { place: string, low: number, high: number, rain: number, wind: number, day: string }
 export const metrics = [
@@ -12,6 +15,7 @@ export const sizes = ['XS','S','M','L','XL','XXL']
 export const palette = ['#fbf8ef', '#7d2338', '#2d2826', '#b99b75', '#384559', '#77785b']
 export const terms = (t: Translate) => ({
   styles: [t('Klassik','Classic'), t('Minimalist','Minimal'), t('Romantik','Romantic'), t('Cəsarətli','Bold')],
+  cuts: [t('Mayka','Tank'), t('Futbolka','T-shirt'), t('Uzunqol','Long sleeve')],
   poses: [t('Ayaq üstə','Standing'), t('Oturulu','Seated'), t('Yeriyiş','Walking')],
   fabrics: [t('Pambıq','Cotton'), t('İpək','Silk'), t('Yun','Wool'), t('Kətan','Linen'), t('Sintetik','Synthetic')],
   weights: [t('Nazik','Light'), t('Orta','Medium'), t('Qalın','Heavy')],
@@ -20,15 +24,16 @@ export const terms = (t: Translate) => ({
   colors: [t('Fil sümüyü','Ivory'), t('Bordo','Burgundy'), t('Kömür','Charcoal'), t('Qum','Sand'), t('Lacivərd','Navy'), t('Zeytun','Olive')],
 })
 export type Look = {
-  metrics: Measures, photos: (File | undefined)[], style?: number, forecast?: Forecast, city: string,
+  gender: 'male' | 'female', avatar: (ViewSample | null)[], cut: number, texture?: Texture,
+  product?: string, metrics: Measures, photos: (File | undefined)[], style?: number, forecast?: Forecast, city: string,
   source: 'file' | 'url', garment?: File, url: string, size: number, material: number, weight: number,
   brand: string, origin: number, color: string, occasion: number, pose: number
 }
 export const initial: Look = {
-  metrics: {}, photos: [], city: '', source: 'file', url: '', size: 2, material: 0, weight: 1,
+  gender: 'female', avatar: [], cut: 0, metrics: {}, photos: [], city: '', source: 'file', url: '', size: 2, material: 0, weight: 1,
   brand: '', origin: 0, color: palette[0], occasion: 0, pose: 0,
 }
-export type Controls = { look: Look, set: (patch: Partial<Look>) => void, t: Translate }
+export type Controls = { look: Look, set: (patch: Partial<Look> | ((old: Look) => Partial<Look>)) => void, t: Translate }
 export type View = Controls & { next: (route: string) => React.ReactNode }
 export const limit = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 export const valid = (m: Measures) => Object.fromEntries(metrics.flatMap(([key,,,,lo,hi]) => {

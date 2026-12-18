@@ -1,15 +1,19 @@
+import { shape } from './mapping'
 import { limit, palette, sizes, terms, valid, type Look, type Translate } from './model'
 
 export const reference = (style=0) => [4,2,3,1].map(i => palette[i])[style]
 
-export function review(look: Look, t: Translate, harmony: number) {
+export function review(look: Look, t: Translate, harmony: number, serverFit?: number) {
   const {material,weight,style=0,occasion,origin,forecast,size} = look
   const {styles,colors} = terms(t)
   const m = valid(look.metrics)
   // A sample size curve for a fitted top. No claim about the seller's sizing.
   const offset = [-12,-6,0,6,14,22][size]
-  const gaps = [m.chest && m.chest-92-offset, m.waist && m.waist-74-offset,
-    m.shoulders && (m.shoulders-40)*3-offset].filter((x): x is number => x !== undefined)
+  const [chest,waist,shoulders] = look.gender==='male' ? [100,84,45] : [92,74,40]
+  const {width,depth}=shape(look.avatar)
+  const gaps = [m.chest && m.chest-chest-offset, m.waist && m.waist-waist-offset,
+    m.shoulders && (m.shoulders-shoulders)*3-offset].filter((x): x is number => x !== undefined)
+  if (!gaps.length && look.avatar.slice(0,4).some(Boolean)) gaps.push(chest*((width+depth)/2-1)-offset)
   const gap = gaps.length ? Math.max(...gaps) : -offset
   const fit = gaps.length ? Math.max(...gaps.map(Math.abs)) : Math.abs(gap)
   const target = (forecast?.high ?? 19) < 14 ? 2 : (forecast?.high ?? 19) > 24 ? 0 : 1
@@ -21,7 +25,7 @@ export function review(look: Look, t: Translate, harmony: number) {
   const notes = [
     {
       title: t('Bədən və proporsiyalar','Body fit & proportions'),
-      score: 96-fit*3,
+      score: serverFit ?? 96-fit*3,
       text: !gaps.length ? t('Nümunə ölçü M-dir. Öz nəticən üçün sinə, bel və ya çiyin enini daxil et.',
         'Based on a sample M. Add chest, waist or shoulder width for a personal estimate.') :
         gap>4 ? t('Biçim dar ola bilər. Daha geniş kəsimi brendin cədvəli ilə yoxla.',

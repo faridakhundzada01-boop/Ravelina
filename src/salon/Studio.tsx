@@ -1,4 +1,7 @@
-import { useEffect } from 'react'
+import { useRef } from 'react'
+import { textile } from './mapping'
+import { Body } from './Body'
+import { Product } from './Product'
 import { Choice, Upload } from './Fields'
 import { Stage } from './Stage'
 import { palette, sizes, terms, type View } from './model'
@@ -13,73 +16,38 @@ function Pattern() {
   </svg>
 }
 
-// A colour study of the centre of the garment, never an external inference.
-async function sample(file: File) {
-  const image = await createImageBitmap(file, {resizeWidth: 24,resizeHeight: 24})
-  const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')!
-  ctx.drawImage(image,0,0)
-  image.close()
-  const {data} = ctx.getImageData(7,7,10,10)
-  const rgb = [0,0,0]
-  let n=0
-  for (let i=0; i<data.length; i+=4) if (data[i+3]>127) {
-    for (let j=0; j<3; j++) rgb[j]+=data[i+j]
-    n++
-  }
-  return n ? '#' + rgb.map(c => Math.round(c/n).toString(16).padStart(2,'0')).join('') : palette[0]
-}
-
 export function Studio(props: View) {
   const {look,set,t,next} = props
-  const {fabrics,weights,origin,colors} = terms(t)
+  const {fabrics,weights,origin,colors,cuts} = terms(t)
   const file = look.source === 'file'
-  useEffect(() => {
-    let live = true
-    if (look.garment && file && look.color === '')
-      sample(look.garment).then(color => { if (live) set({color}) }).catch(() => { if (live) set({color:palette[0]}) })
-    return () => { live=false }
-  }, [look.garment, file, look.color])
-  function parse() {
-    try {
-      const product = new URL(look.url)
-      if (!['https:','http:'].includes(product.protocol)) return
-      const parts = product.pathname.toLowerCase().split(/[^a-z]+/)
-      const material = ['cotton','silk','wool','linen','polyester'].findIndex(k => parts.includes(k))
-      const size = sizes.findIndex(k => parts.includes(k.toLowerCase()))
-      const color = ['white','burgundy','black','beige','navy','olive'].findIndex(k => parts.includes(k))
-      set({material:material<0 ? look.material : material, size:size<0 ? look.size : size,
-        color:palette[color] || look.color})
-    } catch { /* An incomplete link stays editable. */ }
-  }
+  const previous = useRef<Partial<View['look']>>({color:palette[0]})
   return <div className="spread studio-book">
     <Stage {...props} />
     <section className="paper garment-panel">
       <div className="kicker">{t('Virtual sınaq','Virtual fitting')}</div>
       <h2>{t('Geyim','Garment')} <em>{t('seçimi','selection')}</em></h2>
+      <Body {...props} compact />
       <div className="source">
         {[t('Şəkil yüklə','Upload image'),t('Məhsul linki','Product URL')].map((label,i) =>
           <button key={i} aria-pressed={file === !i} onClick={() => {
             if (file === !i) return
-            set({source:i ? 'url' : 'file', color: !i && look.garment ? '' : palette[0]})
+            const {texture,garment,product,color}=look
+            set({source:i ? 'url' : 'file', garment:undefined, product:undefined, texture:undefined, ...previous.current})
+            previous.current={texture,garment,product,color}
           }}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path d={i ? 'M10 7l3-3a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 0 1-7-7l3-3m1 6 8-8' : 'M3 15v6h18v-6M12 16V3M6 9l6-6 6 6'} /></svg>
             {label}</button>)}
       </div>
       {file ? <Upload file={look.garment} t={t} label={t('Geyim faylı','Garment file')}
-        choose={garment => set({garment,color:garment ? '' : palette[0]})}>
+        choose={(garment,image) => set({garment,...(image ? textile(image) : {color:palette[0],texture:undefined})})}>
         <Pattern /><div><strong>{t('Şəkli seç və ya sürüşdür','Choose or drop an image')}</strong>
           <small>JPG, PNG, WebP · 5 MB</small></div>
-      </Upload> : <div className="product">
-        <label className="entry">{t('Məhsul linki','Product URL')}
-          <input type="url" placeholder="https://…" value={look.url} maxLength={2048}
-            pattern="https?://.+" onChange={e => set({url:e.target.value})} onBlur={parse} />
-          <small>{t('Tam link daxil edin','Enter a full product URL')}</small>
-        </label>
-        <small>{t('Linkdəki ölçü, rəng və materialı axtarırıq. Məlumatları aşağıda dəqiqləşdirin.',
-          'We look for size, color and fabric in the link text. Confirm the details below.')}</small>
-      </div>}
+      </Upload> : <Product {...props} />}
+      <button type="button" className="see-fitting" onClick={()=>document.querySelector('canvas')?.focus()}>
+        {t('Manekenə bax','See fit on mannequin')} ↑
+      </button>
+      <Choice label={t('Biçim','Cut')} value={look.cut} choices={cuts} select={cut=>set({cut})}/>
       <div className="options">
         <div className="pick"><span>{t('Ölçü','Size')}</span><div className="sizes">{sizes.map((s,i) =>
           <button key={s} aria-pressed={i===look.size} onClick={() => set({size:i})}>{s}</button>)}</div></div>
@@ -92,12 +60,12 @@ export function Studio(props: View) {
         <Choice label={t('Material','Material')} value={look.material} choices={fabrics} select={material=>set({material})}/>
         <Choice label={t('Qalınlıq','Thickness')} value={look.weight} choices={weights} select={weight=>set({weight})}/>
         <label className="entry">{t('Brend','Brand')}
-          <input maxLength={60} value={look.brand} placeholder={t('İstəyə bağlı','Optional')} onChange={e=>set({brand:e.target.value})}/>
+          <input name="brand" autoComplete="off" maxLength={60} value={look.brand} placeholder={t('İstəyə bağlı','Optional')} onChange={e=>set({brand:e.target.value})}/>
         </label>
         <Choice label={t('Orijinallıq','Authenticity')} value={look.origin} choices={origin} select={origin=>set({origin})}/>
       </div>
       {next('/analysis')}
-      <small>{t('Sınaq təxminidir. Şəkildən yalnız rəng götürülür.','Illustrative fitting. Only color is sampled from an image.')}</small>
+      <small>{t('Sınaq təxminidir. Şəkildəki rəng və naxış seçilmiş biçimə çəkilir.','Illustrative fitting. The image color and print wrap around the selected cut.')}</small>
     </section>
   </div>
 }
