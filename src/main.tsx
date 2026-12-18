@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './local.js'
 import './style.css'
 import './editorial.css'
+import { Brand, Landing } from './Landing'
 import figure from './assets/studio-figure.svg'
 import garment from './assets/studio-garment.svg'
 
@@ -56,7 +57,7 @@ async function imageFile(url: string, name: string): Promise<File> {
 }
 
 function App() {
-  const [lang, setLang] = useState<Lang>('az')
+  const [lang, setLang] = useState<Lang>(new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'az')
   const [tab, setTab] = useState<'studio' | 'insights'>('studio')
   const [bodyFile, setBodyFile] = useState<File | null>(null)
   const [clothFile, setClothFile] = useState<File | null>(null)
@@ -154,7 +155,7 @@ function App() {
     </div>
 
   return <div className="shell">
-    <header><div className="brand">Ravelina<span aria-hidden="true">.</span></div>
+    <header><Brand href={lang === 'en' ? '/?lang=en' : '/'} />
       <nav>{(['studio', 'insights'] as const).map(k => <button key={k} className={tab === k ? 'active' : ''} aria-pressed={tab === k} disabled={busy} onClick={() => setTab(k)}>{t[k]}</button>)}</nav>
       <select aria-label="Language" disabled={busy} value={lang} onChange={e => setLang(e.target.value as Lang)}><option value="az">AZ</option><option value="tr">TR</option><option value="en">EN</option></select>
     </header>
@@ -194,4 +195,4 @@ function App() {
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(location.pathname === '/studio' ? <App /> : <Landing />)
