@@ -17,7 +17,7 @@
 }
 .portraits span i { display: block; font-size: 1.1rem; color: var(--gold); }
 .portraits .sketch { position:absolute; width:86%; top:36%; left:7%; transform:translateY(-50%); }
-.swatches { position:absolute; inset:14% 16% 34%; display:grid; grid-template-columns:repeat(2,1fr); border:1px solid var(--champagne); }
+.duel-palette { position:absolute; inset:14% 16% 34%; display:grid; grid-template-columns:repeat(2,1fr); border:1px solid var(--champagne); }
 .quiz-footer { display:flex; justify-content:space-between; align-items:center; gap:1rem; min-height:2.75rem; }
 .salon .quiz-footer button { color:var(--champagne); font-size:var(--fine); min-height:2.75rem; }
 .salon .weather-form .ip-lookup { color:var(--oxblood); font-size:var(--fine); min-height:2.75rem; text-decoration:underline; }

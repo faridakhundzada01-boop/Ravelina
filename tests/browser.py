@@ -239,6 +239,10 @@ def verify_salon(page, width):
                             (0, 1, 1, 1, 1), strict=True):
         expect(page.locator(".style-sheet p")).to_contain_text(step)
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        if step == "Color palette":
+            chips = page.locator(".duel-palette b")
+            expect(chips).to_have_count(8)
+            assert chips.evaluate_all("chips => chips.every(c => c.offsetWidth > 30 && c.offsetHeight > 30)")
         page.locator(".portraits button").nth(choice).press("Enter")
     expect(page.locator(".style-sheet p")).to_contain_text("Streetwear · Cool neutrals")
     for field, n in zip(page.locator(".measure-grid input").all(), (31, 172, 64, 90, 70, 94, 39, 79, 38), strict=True):

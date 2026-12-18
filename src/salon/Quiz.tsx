@@ -57,7 +57,7 @@ export function Quiz({look,set,t}:Controls) {
           {step>=2 && step<4 && <svg className="sketch" viewBox="0 0 120 105" aria-hidden="true">
             <path d={drawings[(step-2)*2+i]} stroke={i?'var(--champagne)':'var(--ink)'} fill="none" strokeWidth="1.3" strokeLinejoin="round"/>
           </svg>}
-          {step===4 && <div className="swatches">{palettes[i].map(c=><b key={c} style={{background:c}}/>)}</div>}
+          {step===4 && <div className="duel-palette">{palettes[i].map(c=><b key={c} style={{background:c}}/>)}</div>}
           <span><i>{i?'B':'A'}</i>{steps[step][i+1]}<Arrow /></span>
         </button>
       }) : <button className="winner" onClick={()=>set({style:undefined,undertone:undefined,answers:[]})}>
