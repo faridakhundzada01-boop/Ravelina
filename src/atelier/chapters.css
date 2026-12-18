@@ -6,10 +6,7 @@
   width: 12vw; height: 100%; overflow: visible; pointer-events: none;
 }
 .guide { stroke: #af8750; stroke-width: 1.25; }
-.strand { stroke: var(--oxblood); stroke-width: 1.5; }
-.stitch-needle { stroke: #73301d; fill: var(--gold); stroke-width: 1.15; }
-.stitch-needle .aura { fill: #efac52; stroke: none; animation: glow 2s ease-in-out infinite alternate; }
-@keyframes glow { from { opacity: .35; } to { r: 16; opacity: .08; } }
+.stitch-needle > .tool { transform: scale(.86); }
 .chapter {
   position: relative; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
   gap: 13vw; padding: clamp(5rem, 8vw, 10rem) var(--inset);
@@ -31,6 +28,7 @@
 }
 .photo::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(transparent 52%,#170f0ad1); pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
+  .stitch-needle { transition: --pierce 80ms linear; }
   .chapter .study { transition: clip-path 1.05s var(--ease); clip-path: inset(-10%); }
   .chapter-copy > * { transition: transform .95s var(--ease), opacity .8s; }
   .chapter-copy h2 { transition-delay: .09s; }
@@ -118,6 +116,7 @@
 
 @media (max-width: 60rem) {
   .story { --rail: 5vw; }
+  .stitch-needle > .tool { transform: scale(.49); }
   .stitch-thread { left: var(--rail); width: 9vw; }
   .chapter, .chapter:nth-of-type(even) {
     grid-template-columns: minmax(0,1fr); gap: 2rem; padding: 4rem 6vw 4rem 11vw;

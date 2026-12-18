@@ -101,15 +101,17 @@
   transform: translate(var(--lean, 0px), calc(var(--lift, 0px) + var(--pull, 0px)));
   transition: transform .85s var(--ease);
 }
-.shuttle { transform-origin: 50% 50%; transition: transform .5s var(--ease); }
-.tack { transform-origin: 491px 300px; animation: plunge .54s var(--ease); }
-.loose-end { transform-origin: 471px 139px; animation: drift 3.1s ease-in-out infinite; }
+.hoop { --tack: .92s; --feed: linear(0, .56 42%, .62 54%, .62 70%, .68 79%, 1); }
+.shuttle { --tilt: -7deg; transform-origin: 50% 50%; transition: transform var(--tack) var(--feed); }
+#sewn-arc use { transition: stroke-dashoffset var(--tack) var(--feed); }
+.tack { animation: plunge var(--tack) ease-in-out; }
+.loose-end { transform-origin: 0 -100px; animation: drift 3.1s ease-in-out infinite; }
 @keyframes drift { 50% { transform: skewX(-4deg) scaleY(.94); } }
-.embroidery[data-paused=true] .shuttle { transition: none; }
+.embroidery[data-paused=true] :is(.shuttle, #sewn-arc use) { transition: none; }
 .embroidery[data-paused=true] :is(.tack, .loose-end) { animation: none; }
 @keyframes plunge {
-  35% { transform: translate(1px,-3px) rotate(3deg); }
-  73% { transform: translate(-1px,2px) rotate(-1deg); }
+  0%, 22%, 100% { --pierce: 0; }
+  62% { --pierce: 1; }
 }
 .seam-caption {
   position: absolute; inset: auto calc(var(--edge) + 1.3rem) calc(var(--edge) + .9rem);

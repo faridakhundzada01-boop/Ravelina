@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Needle, RunningStitch } from './Needlework'
 
 // Lay a loose loop at each seam, keeping the thread inside the text gutter.
 function pattern(width: number, heights: number[]) {
@@ -27,6 +28,7 @@ export function Stitch() {
     const chapters = Array.from(story.querySelectorAll<HTMLElement>('.chapter'))
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0, length = 0, start = 0, span = 0
+    let count = 0
     let centers: number[] = []
     let last = -1
 
@@ -36,11 +38,20 @@ export function Stitch() {
       const progress = media.matches ? 1 : Math.min(1, Math.max(0, (y - start) / span))
       if (progress !== last) {
         last = progress
-        line.setAttribute('stroke-dashoffset', String(1 - progress))
-        const p = line.getPointAtLength(length * progress)
-        const q = line.getPointAtLength(length * progress + 2)
-        const angle = Math.atan2(p.x - q.x, q.y - p.y) * 180 / Math.PI
-        needle.current?.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${angle})`)
+        // Ease the point into the hole and hold it there while the shaft sinks.
+        const phase = (progress * count) % 1
+        const depth = Math.max(0, 1 - Math.abs(phase - .62) / .38)
+        const pierce = depth * depth * (3 - 2 * depth)
+        const sewn = progress + (.62 - phase) * pierce / count
+        line.setAttribute('stroke-dashoffset', String(1 - sewn))
+        if (!media.matches && needle.current) {
+          const p = line.getPointAtLength(length * sewn)
+          const q = line.getPointAtLength(length * sewn + 2)
+          const tilt = 18 + Math.max(-10, Math.min(10, (p.x - q.x) * 12))
+          needle.current.setAttribute('transform', `translate(${p.x} ${p.y})`)
+          needle.current.style.setProperty('--tilt', tilt + 'deg')
+          needle.current.style.setProperty('--pierce', String(pierce))
+        }
       }
       if (media.matches) return
       centers.forEach((center, i) => {
@@ -58,6 +69,8 @@ export function Stitch() {
       guide.current?.setAttribute('d', d)
       line.setAttribute('d', d)
       length = line.getTotalLength()
+      count = Math.max(1, Math.round(length / 36))
+      guide.current?.setAttribute('pathLength', String(count))
       start = top - innerHeight * .64
       span = Math.max(1, Math.min(track.clientHeight, document.documentElement.scrollHeight - innerHeight - start))
       last = -1
@@ -88,12 +101,15 @@ export function Stitch() {
   }, [])
 
   return <svg className="stitch-thread" ref={svg} aria-hidden="true" fill="none">
-    <path ref={guide} strokeDasharray="2 6" className="guide" />
-    <path ref={thread} className="strand" pathLength="1" strokeDasharray="1" strokeDashoffset="1" />
-    <g className="stitch-needle" ref={needle}>
-      <ellipse cy="13" rx="1.8" ry="15" />
-      <circle className="aura" r="9" />
-      <circle r="3.5" />
-    </g>
+    <defs>
+      <path ref={guide} id="chapter-seam" />
+      <mask id="sewn-length" x="-50%" width="200%">
+        <path ref={thread} className="strand" stroke="white" strokeWidth="12"
+          pathLength="1" strokeDasharray="1" strokeDashoffset="1" />
+      </mask>
+    </defs>
+    <use href="#chapter-seam" strokeDasharray=".055 .16" className="guide" />
+    <RunningStitch path="#chapter-seam" mask="sewn-length" />
+    <g className="stitch-needle" ref={needle}><g className="tool"><Needle /></g></g>
   </svg>
 }

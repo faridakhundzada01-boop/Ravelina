@@ -53,6 +53,18 @@ def verify_atelier(page, width):
     expect(thread).not_to_have_attribute("stroke-dashoffset", "1")
     assert 0 < float(thread.get_attribute("stroke-dashoffset")) < 1
     expect(page.locator(".stitch-needle")).to_be_visible()
+    # Stop at a puncture, then reverse to the raised part of the same stitch.
+    for phase, depth in [(0.62, 58), (0.1, 0)]:
+        page.locator(".stitch-thread").evaluate("""(rail, phase) => {
+            const count = rail.querySelector('#chapter-seam').pathLength.baseVal
+            const start = rail.getBoundingClientRect().top + scrollY - innerHeight * .64
+            const span = Math.min(rail.clientHeight, document.documentElement.scrollHeight - innerHeight - start)
+            scrollTo({top: start + (Math.floor(count / 2) + phase) * span / count, behavior: 'instant'})
+        }""", phase)
+        page.wait_for_function("""depth => {
+            const shaft = document.querySelector('.stitch-needle .shaft')
+            return Math.abs(new DOMMatrix(getComputedStyle(shaft).transform).m42 - depth) < 2
+        }""", arg=depth)
     page.evaluate("scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'})")
     expect(thread).to_have_attribute("stroke-dashoffset", "0")
     page.emulate_media(reduced_motion="reduce")
@@ -123,6 +135,10 @@ def verify_access(page, width):
     page.wait_for_function(
         "angle => parseFloat(document.querySelector('.shuttle').style.transform.slice(7)) > angle",
         arg=before_idle, timeout=8000)
+    page.wait_for_function("""() => {
+        const tack = document.querySelector('.shuttle .tack')
+        return parseFloat(getComputedStyle(tack).getPropertyValue('--pierce')) > .8
+    }""", timeout=5000)
     page.emulate_media(reduced_motion="reduce")
     page.get_by_role("link", name="Continue to Studio as guest").click()
     expect(page.get_by_role("heading", name="Style studio")).to_be_visible()
