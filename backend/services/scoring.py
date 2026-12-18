@@ -18,6 +18,19 @@ def hue_sat(hex_color: str) -> tuple[float, float]:
     return h * 360, s
 
 
+def fit_score(req: ScoreRequest) -> int:
+    # Illustrative fitted top in cm. Measured dimensions override the photo estimate.
+    m = req.measurements
+    chest, waist, shoulder = (100, 84, 45) if req.gender == "male" else (92, 74, 40)
+    offset = {"XS": -12, "S": -6, "M": 0, "L": 6, "XL": 14, "XXL": 22}[req.size]
+    gaps = [value - base - offset for value, base in ((m.chest, chest), (m.waist, waist)) if value]
+    if m.shoulders:
+        gaps.append((m.shoulders - shoulder) * 3 - offset)
+    if not gaps:
+        gaps.append(chest * ((req.avatar_width + req.avatar_depth) / 2 - 1) - offset)
+    return max(0, round(96 - max(map(abs, gaps)) * 3))
+
+
 def score_style(req: ScoreRequest) -> ScoreResult:
     h1, s1 = hue_sat(req.garment_color)
     h2, s2 = hue_sat(req.reference_color)
@@ -30,4 +43,4 @@ def score_style(req: ScoreRequest) -> ScoreResult:
     suitable = req.garment_type in preferred[req.occasion]
     weather_bonus = 8 if (req.weather in {"cold", "rainy"} and req.garment_type == "outerwear") else 0
     score = min(100, round(35 + harmony * 0.4 + (18 if suitable else 5) + weather_bonus))
-    return ScoreResult(style_score=score, color_harmony=harmony, fit_notes=NOTES[req.language])
+    return ScoreResult(fit_score=fit_score(req), style_score=score, color_harmony=harmony, fit_notes=NOTES[req.language])

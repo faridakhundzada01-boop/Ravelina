@@ -10,8 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
 
 from backend.config import cors_origins
-from backend.models import (Country, Language, Occasion, Weather, ScoreRequest,
+from backend.models import (Country, Gender, Language, Occasion, Weather, ScoreRequest,
                             ScoreResult, StyleContext, TryOnResult)
+from backend.services.products import router as product_router
 from backend.services.weather import router as weather_router
 from backend.services.images import average_hex, read_image
 from backend.services.scoring import score_style
@@ -56,6 +57,7 @@ class BodyLimit:
 
 app = FastAPI(title="Farelina API", version="1.0.0")
 app.include_router(weather_router)
+app.include_router(product_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
@@ -119,7 +121,7 @@ async def three_d(image: UploadFile = File(...)):
 @app.post("/api/tryon", response_model=TryOnResult)
 async def tryon(
     body: UploadFile = File(...), clothing: UploadFile = File(...),
-    country: Country = Form("AZ"), language: Language = Form("az"),
+    gender: Gender = Form("female"), country: Country = Form("AZ"), language: Language = Form("az"),
     occasion: Occasion = Form("casual"), weather: Weather = Form("mild"),
     age: int = Form(25, ge=1, le=120),
     reference_color: str = Form("#d6c3ad"),
@@ -128,7 +130,7 @@ async def tryon(
     try:
         body_bytes = await read_image(body)
         clothing_bytes = await read_image(clothing)
-        context = StyleContext(country=country, language=language, occasion=occasion, weather=weather, age=age)
+        context = StyleContext(gender=gender, country=country, language=language, occasion=occasion, weather=weather, age=age)
         try:
             request = ScoreRequest(**context.model_dump(), garment_color=average_hex(clothing_bytes),
                                    reference_color=reference_color, garment_type=garment_type)
