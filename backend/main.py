@@ -1,5 +1,11 @@
+import json
+import logging
+from time import perf_counter
+from uuid import uuid4
+
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
 
@@ -53,11 +59,33 @@ app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
                    allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    return JSONResponse({"detail": "Invalid request", "errors": [
+        {"field": error["loc"], "code": error["type"]} for error in exc.errors()
+    ]}, status_code=422)
+
+
 @app.middleware("http")
-async def no_store(request, call_next):
-    response = await call_next(request)
+async def observe_request(request, call_next):
+    started = perf_counter()
+    request_id = uuid4().hex
+    failed = False
+    try:
+        response = await call_next(request)
+    except Exception:
+        failed = True
+        response = JSONResponse({"detail": "Internal service error"}, status_code=500)
+    response.headers["X-Request-ID"] = request_id
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    logging.getLogger("uvicorn.error").log(
+        logging.ERROR if failed else logging.INFO,
+        json.dumps({"event": "http_request", "id": request_id, "method": request.method,
+                    "route": getattr(request.scope.get("route"), "path", "unmatched"),
+                    "status": response.status_code,
+                    "duration_ms": round((perf_counter() - started) * 1000, 1)}),
+    )
     return response
 
 

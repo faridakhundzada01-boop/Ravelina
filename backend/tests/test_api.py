@@ -27,6 +27,13 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         self.assertTrue(0 <= result.json()["style_score"] <= 100)
 
+    def test_invalid_score_payload_has_request_id_and_omits_input(self):
+        response = self.client.post("/api/score", json={"age": "25", "extra": "private-value"})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(len(response.headers["X-Request-ID"]), 32)
+        self.assertNotIn("private-value", response.text)
+
     def test_tryon(self):
         files = {key: (key + ".png", png(), "image/png") for key in ("body", "clothing")}
         response = self.client.post("/api/tryon", files=files)

@@ -1,0 +1,10 @@
+changelog:
+  exclude:
+    labels: [skip-changelog]
+  categories:
+    - title: Product and design
+      labels: [feature, design]
+    - title: Security and reliability
+      labels: [security, reliability]
+    - title: Other changes
+      labels: ["*"]

@@ -9,3 +9,8 @@ __pycache__/
 .pytest_cache/
 *.log
 .DS_Store
+artifacts/
+*.bundle
+/.git.backup-*/
+*.pem
+*.key
