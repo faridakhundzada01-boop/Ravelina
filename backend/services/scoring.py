@@ -43,4 +43,7 @@ def score_style(req: ScoreRequest) -> ScoreResult:
     suitable = req.garment_type in preferred[req.occasion]
     weather_bonus = 8 if (req.weather in {"cold", "rainy"} and req.garment_type == "outerwear") else 0
     score = min(100, round(35 + harmony * 0.4 + (18 if suitable else 5) + weather_bonus))
+    if req.style is not None:
+        materials = ((0, 2, 3), (0, 3), (1, 3), (1, 4), (0, 4))[req.style]
+        score = round(harmony * .55 + (45 if req.material in materials else 27))
     return ScoreResult(fit_score=fit_score(req), style_score=score, color_harmony=harmony, fit_notes=NOTES[req.language])

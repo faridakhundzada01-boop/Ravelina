@@ -3,6 +3,9 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    environment:
+      AVATAR_3D_PROVIDER: ${AVATAR_3D_PROVIDER:-local}
+      AVATAR_3D_API_KEY: ${AVATAR_3D_API_KEY:-}
     expose:
       - "8000"
     healthcheck:

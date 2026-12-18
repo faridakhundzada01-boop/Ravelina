@@ -39,7 +39,8 @@ class ScoreRequest(StyleContext):
     size: Literal["XS", "S", "M", "L", "XL", "XXL"] = "M"
     avatar_width: float = Field(1, ge=.85, le=1.15)
     avatar_depth: float = Field(1, ge=.85, le=1.15)
-    style: int | None = Field(None, ge=0, le=3)
+    style: int | None = Field(None, ge=0, le=4)
+    undertone: Literal["warm", "cool"] | None = None
     material: int = Field(0, ge=0, le=4)
     thickness: int = Field(1, ge=0, le=2)
     garment_color: str = Field(default="#64748b", pattern=r"^#[0-9a-fA-F]{6}$")

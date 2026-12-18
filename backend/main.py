@@ -12,6 +12,7 @@ from starlette.responses import JSONResponse, Response
 from backend.config import cors_origins
 from backend.models import (Country, Gender, Language, Occasion, Weather, ScoreRequest,
                             ScoreResult, StyleContext, TryOnResult)
+from backend.services.avatar import router as avatar_router
 from backend.services.products import router as product_router
 from backend.services.weather import router as weather_router
 from backend.services.images import average_hex, read_image
@@ -57,10 +58,11 @@ class BodyLimit:
 
 app = FastAPI(title="Farelina API", version="1.0.0")
 app.include_router(weather_router)
+app.include_router(avatar_router)
 app.include_router(product_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Avatar-Job"])
 
 
 @app.exception_handler(RequestValidationError)
