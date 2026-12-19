@@ -1,0 +1,8 @@
+.ravelina-boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: #f5eee4;
+}

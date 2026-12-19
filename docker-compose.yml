@@ -17,7 +17,10 @@ services:
       timeout: 3s
       retries: 6
   frontend:
-    build: .
+    build:
+      context: .
+      args:
+        PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-}
     ports:
       - "8080:80"
     depends_on:
