@@ -64,6 +64,6 @@ export function PhotoFit({look,t,set}:Controls) {
       ['fitWidth',t('En','Width'),width,.5,1.6,.02]
     ] as const).map(([key,label,value,min,max,step])=><label key={key}>{label}<input type="range"
       value={value} min={min} max={max} step={step} onChange={e=>set({[key]:+e.target.value})}/></label>)}</div>}
-    {front && (look.garment || look.product) && <ExternalFit look={look} t={t}/>} 
+    {front && (look.garment || look.product) && <ExternalFit look={look} t={t}/>}
   </figure>
 }
