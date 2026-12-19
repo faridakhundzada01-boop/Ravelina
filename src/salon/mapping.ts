@@ -1,5 +1,6 @@
 import { limit, type ViewSample } from './model'
 import type { Paint, Texture } from './surface'
+import { colors, rgb } from './portrait'
 
 const size = 96
 const hex = (rgb: Paint) => '#' + rgb.map(v=>v.toString(16).padStart(2,'0')).join('')
@@ -21,7 +22,11 @@ export function mapPhoto(image: ImageBitmap, index: number): ViewSample {
     if (width>=8 && width<64) widths.push(width)
   }
   const ratio = widths.length ? limit(avg(widths)/(index<2 ? 34:23),.85,1.15) : 1
-  return {tone,ratio,face:face ? {data,mean:tone,face:true,size} : undefined}
+  const crown=region(data,44,face?12:5,8,face?7:3)
+  const distance=(a:Paint,b:Paint)=>a.reduce((sum,c,i)=>sum+(c-b[i])**2,0)
+  const matches=colors.map(color=>distance(crown,rgb(color)))
+  const hair=distance(background,crown)>900 ? matches.indexOf(Math.min(...matches)) : undefined
+  return {tone,ratio,hair,face:face ? {data,mean:tone,face:true,size} : undefined}
 }
 
 function pixels(image:ImageBitmap) {

@@ -68,7 +68,7 @@
   .floor { width: 70%; height: 8%; }
   .turn-tools { bottom: 4.15rem; }
   .poses { height: 4.1rem; gap: 0; justify-content: space-around; }
-  .stage .poses button { font-size: .75rem; gap: .14rem; }
+  .stage .poses button { font-size: .72rem; gap: .18rem; flex-direction:column; justify-content:center; }
   .stage .zoom-tools button, .stage .turn-tools button { width: 2.75rem; height: 2.75rem; }
   .pick { display: grid; gap: .55rem; }
   .salon .sizes button { min-height: 2.75rem; }

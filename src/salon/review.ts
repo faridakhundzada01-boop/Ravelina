@@ -1,10 +1,11 @@
+import { occasionReview } from './occasion'
 import { shape } from './mapping'
 import { limit, palette, sizes, terms, valid, type Look, type Translate } from './model'
 
 export const reference = (style=0, undertone?: Look['undertone']) => palette[undertone ? (undertone==='warm'?3:4) : [4,2,3,1,5][style]]
 
 export function review(look: Look, t: Translate, harmony: number, serverFit?: number, serverStyle?: number) {
-  const {material,weight,style=0,occasion,origin,forecast,size} = look
+  const {material,weight,style=0,origin,forecast,size,conditions=0} = look
   const {styles,colors} = terms(t)
   const m = valid(look.metrics)
   // A sample size curve for a fitted top. No claim about the seller's sizing.
@@ -16,12 +17,14 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
   if (!gaps.length && look.avatar.slice(0,4).some(Boolean)) gaps.push(chest*((width+depth)/2-1)-offset)
   const gap = gaps.length ? Math.max(...gaps) : -offset
   const fit = gaps.length ? Math.max(...gaps.map(Math.abs)) : Math.abs(gap)
-  const target = (forecast?.high ?? 19) < 14 ? 2 : (forecast?.high ?? 19) > 24 ? 0 : 1
-  const wet = (forecast?.rain ?? 0) >= 50, windy = (forecast?.wind ?? 0) >= 30
+  const temperature=forecast?.high??[19,8,30,15,15][conditions]
+  const target = temperature<14 ? 2 : temperature>24 ? 0 : 1
+  const wet = forecast ? forecast.rain>=50 : conditions===3
+  const windy = forecast ? forecast.wind>=30 : conditions===4
   const warmth = weight + [0,-.35,.6,-.5,0][material]
   const mismatch = Math.abs(warmth-target)
   const preferred = [[0,2,3],[0,3],[1,3],[1,4],[0,4]][style].includes(material)
-  const suited = [[0,3,4],[0,1,2],[1,2],[4]][occasion].includes(material)
+  const destination = occasionReview(look,t)
   const notes = [
     {
       title: t('Bədən və proporsiyalar','Body fit & proportions'),
@@ -45,7 +48,7 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
       title: t('Hava və iqlim','Weather & climate'),
       score: 96-mismatch*29-(wet ? 17:0)-(windy ? 11:0),
       text: (forecast ? `${forecast.place} ${forecast.low}–${forecast.high}°C · ` :
-        t('Nümunə hava · 19°C. Şəhərini əlavə et. ','Sample weather · 19°C. Add your city. '))+
+        t('Nümunə hava · ','Sample weather · ')+temperature+'°C. ')+
         (wet ? t('Yağış üçün suya davamlı qat götür.','Add a waterproof layer for rain.') :
           windy ? t('Külək üçün yüngül gödəkçə götür.','Pack a windbreaker.') :
           warmth<target-.4 ? t('Sərin saatlar üçün yun jaket götür.','Pack a wool jacket for cooler hours.') :
@@ -54,26 +57,17 @@ export function review(look: Look, t: Translate, harmony: number, serverFit?: nu
     },
     {
       title: t('Məkana uyğunluq','Occasion fit'),
-      score: (suited ? 94:70)-(occasion===3 ? weight*8:0),
-      text: [t('Gündəlik görünüşü dəri çanta ilə tamamla.','Finish with a leather tote.'),
-        t('Ofis üçün çiyin xətti aydın pencək əlavə et.','Layer a structured blazer for work.'),
-        t('Axşam üçün metal aksentlər seç.','Add a metallic accent for evening.'),
-        t('Hərəkət üçün elastik, yüngül parça seç.','Choose a light stretch fabric for movement.')][occasion]
+      score: destination.score, text: destination.text
     },
     {
       title: t('Material və orijinallıq','Material & authenticity'),
-      score: 92-mismatch*9-(occasion===3 && material===1 ? 24:0),
+      score: 92-mismatch*9-(destination.active && material===1 ? 24:0),
       text: [t('Pambıq nəfəs alır.','Cotton breathes well.'),t('İpək yumşaq düşür.','Silk drapes softly.'),t('Yun istiliyi saxlayır.','Wool retains warmth.'),
         t('Kətan tez qırışır.','Linen creases readily.'),t('Lif tərkibini yoxla.','Check the fiber blend.')][material]+' '+
         [t('Orijinallıq təsdiqlənməyib.','Authenticity unverified.'),t('Sənədi satıcı ilə yoxla.','Verify the document with the seller.'),t('Replika kimi qeyd edilib.','Marked as a replica.')][origin]
     },
   ].map(row => ({...row, score:limit(Math.round(row.score),0,100)}))
-  const pairing = [
-    t('Düz kəsimli cins və zamşa loferlərlə birləşdir.','Pair with straight jeans and suede loafers.'),
-    t('Yüksək belli şalvar və dəri loferlər seç.','Add high-waisted trousers and leather loafers.'),
-    t('Satin midi ətək və nazik qayışlı ayaqqabı ilə tamamla.','Try a satin midi skirt and strappy heels.'),
-    t('Elastik şalvar və yüngül idman ayaqqabısı seç.','Add stretch trousers and lightweight trainers.'),
-  ][occasion]
+  const pairing = destination.pairing
   const accents = (look.undertone==='warm' ? [3,1,0] : look.undertone==='cool' ? [4,2,0] : look.color===palette[1] ? [0,2,3] : look.color===palette[2] ? [3,1,0] : [1,4,2])
     .map(i=>({tone:palette[i],name:colors[i]}))
   return {notes,pairing,accents,score:Math.round(notes.reduce((sum,n)=>sum+n.score,0)/notes.length),

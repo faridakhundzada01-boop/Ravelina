@@ -229,15 +229,23 @@ def verify_salon(page, width):
     page.get_by_role("link", name="Mənim dizaynım", exact=True).click()
     page.get_by_role("button", name="EN", exact=True).click()
     expect(page.get_by_role("button", name="Male", exact=True)).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".provider")).to_contain_text("3D provider not configured")
+    expect(page.locator(".provider")).to_have_count(0)
+    expect(page.locator("body")).not_to_contain_text("AVATAR_3D")
     page.locator(".tags button").nth(2).click()
     expect(page.locator(".style-sheet")).to_contain_text("Romantic")
     page.get_by_role("button", name="Retake quiz").click()
     page.locator(".portraits button").first.click()
     page.locator(".quiz-footer button").click()
-    for step, choice in zip(("Tops", "Silhouette", "Footwear", "Accessories", "Color palette"),
-                            (0, 1, 1, 1, 1), strict=True):
+    steps = ("Archetype", "Silhouette", "Tops", "Neckline", "Bottoms", "Outerwear",
+             "Fabrics", "Footwear", "Accessories", "Bags", "Color palette")
+    for step, choice in zip(steps, (1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1), strict=True):
         expect(page.locator(".style-sheet p")).to_contain_text(step)
+        images = page.locator(".portraits img")
+        expect(images).to_have_count(2)
+        assert images.evaluate_all("""async photos => {
+            await Promise.all(photos.map(img=>img.decode()))
+            return photos.every(img=>img.complete && img.naturalWidth > 0 && img.offsetWidth > 0)
+        }"""), step
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         if step == "Color palette":
             chips = page.locator(".duel-palette b")
@@ -245,6 +253,7 @@ def verify_salon(page, width):
             assert chips.evaluate_all("chips => chips.every(c => c.offsetWidth > 30 && c.offsetHeight > 30)")
         page.locator(".portraits button").nth(choice).press("Enter")
     expect(page.locator(".style-sheet p")).to_contain_text("Streetwear · Cool neutrals")
+    assert page.locator(".winner img").evaluate("async img=>{await img.decode(); return img.naturalWidth>0}")
     for field, n in zip(page.locator(".measure-grid input").all(), (31, 172, 64, 90, 70, 94, 39, 79, 38), strict=True):
         field.fill(str(n))
     uploads = []
@@ -260,6 +269,7 @@ def verify_salon(page, width):
         page.get_by_label(view, exact=True).set_input_files(photo)
     expect(page.locator(".views img")).to_have_count(5)
     assert avatar.evaluate("c=>c.toDataURL()") != original
+    expect(page.locator(".provider")).to_have_count(0)
     page.route("**/api/weather", lambda route: route.fulfill(json={
         "place": "Baku, AZ", "day": "2026-01-01", "low": 6, "high": 12, "rain": 80, "wind": 25}))
     page.get_by_label("City", exact=True).fill("Baku")
@@ -285,12 +295,19 @@ def verify_salon(page, width):
     stage = page.get_by_role("slider", name="Rotate mannequin")
     stage.press("ArrowRight")
     expect(stage).to_have_attribute("aria-valuenow", "22")
-    page.wait_for_function("document.querySelector('canvas').getContext('2d').getImageData(450,420,1,1).data[3] > 0")
+    page.wait_for_function("""() => {const c=document.querySelector('.stage canvas')
+        return c.getContext('2d').getImageData(c.width/2,c.height*.35,1,1).data[3] > 0}""")
     male = stage.evaluate("c=>c.toDataURL()")
     page.get_by_role("button", name="Female", exact=True).click()
     page.wait_for_function("previous => document.querySelector('canvas').toDataURL() !== previous", arg=male)
     page.get_by_role("button", name="Male", exact=True).click()
+    expect(page.get_by_label("Hair style")).to_have_value("0")
+    page.get_by_label("Hair style").select_option(label="Bob")
+    page.get_by_role("button", name="Copper", exact=True).click()
+    expect(page.get_by_role("button", name="Copper", exact=True)).to_have_attribute("aria-pressed", "true")
     standing = stage.screenshot()
+    page.get_by_role("button", name="Turn", exact=True).click()
+    assert stage.screenshot() != standing
     page.get_by_role("button", name="Seated").click()
     assert stage.screenshot() != standing
     page.get_by_role("button", name="Walking").click()
@@ -321,6 +338,12 @@ def verify_salon(page, width):
     page.get_by_label("Garment file").set_input_files(photo)
     expect(page.locator(".file-slot img")).to_be_visible()
     page.wait_for_function("prev => document.querySelector('canvas').toDataURL() !== prev", arg=prev)
+    occasion = page.get_by_label("Occasion", exact=True)
+    expect(occasion.locator("option")).to_have_count(9)
+    occasion.select_option(label="Others")
+    custom = page.get_by_label("Where are you going?")
+    custom.fill("Açıq havada yay toyu")
+    expect(page.locator(".destination small")).to_contain_text("Wedding")
     with page.expect_response("**/api/score") as score:
         page.get_by_role("link", name="View analysis").click()
     assert score.value.ok
@@ -330,14 +353,21 @@ def verify_salon(page, width):
     assert data["undertone"] == "cool" and data["reference_color"] == "#384559"
     expect(page.locator(".look-index")).to_contain_text("Streetwear")
     assert data["material"] == 1 and data["age"] == 31
+    assert data["occasion"] == "party" and "context" not in data and "toyu" not in str(data)
     assert "avatar_width" in data and "avatar_depth" in data and "photos" not in data
     expect(page).to_have_url(base + "/analysis?lang=en")
     expect(page.locator(".look-index")).to_contain_text("Atelier · Silk · XL")
     expect(page.locator(".look-index img")).to_be_visible()
     expect(page.locator(".criteria button")).to_have_count(5)
+    expect(custom).to_have_value("Açıq havada yay toyu")
+    expect(page.locator(".breakdown")).to_contain_text("waterproof layer and flat shoes")
     page.get_by_role("button", name="Weather & climate").click()
     expect(page.locator(".criteria p:visible")).to_contain_text("waterproof")
     dial = page.get_by_role("meter")
+    before = dial.get_attribute("aria-valuenow")
+    custom.fill("winter hiking trip")
+    expect(page.locator(".breakdown")).to_contain_text("wool coat and boots")
+    expect(dial).not_to_have_attribute("aria-valuenow", before)
     before = dial.get_attribute("aria-valuenow")
     page.get_by_label("Occasion").select_option(label="Evening")
     expect(dial).not_to_have_attribute("aria-valuenow", before)
@@ -351,6 +381,7 @@ def verify_salon(page, width):
     page.get_by_role("button", name="Upload image").click()
     expect(page.locator(".file-slot img")).to_be_visible()
     expect(page.get_by_role("button", name="Walking")).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_label("Hair style")).to_have_value("1")
     page.get_by_role("link", name="My design").click()
     expect(page.get_by_label("Height", exact=True)).to_have_value("172")
     expect(page.locator(".views img")).to_have_count(5)
@@ -366,6 +397,14 @@ def verify_salon(page, width):
     }""")
     page.get_by_role("button", name="Locate me").click()
     expect(page.get_by_role("status")).to_contain_text("Location denied")
+    page.route("**/api/score", lambda route: route.fulfill(status=204))
+    page.get_by_role("link", name="Analysis", exact=True).click()
+    occasion.select_option(label="Others")
+    custom.fill("University lecture")
+    expect(page.locator(".breakdown")).to_contain_text("campus walks")
+    assert 0 <= int(dial.get_attribute("aria-valuenow")) <= 100
+    page.unroute("**/api/score")
+    page.get_by_role("link", name="My design", exact=True).click()
     if width == 1440:
         verify_reconstruction(page, base, fixture, photo)
 
@@ -401,6 +440,7 @@ def verify_reconstruction(page, base, fixture, photo):
     expect(page.locator(".views img")).to_have_count(5)
     build = page.get_by_role("button", name="Build 3D model")
     expect(build).to_be_disabled()
+    expect(page.locator(".provider")).to_contain_text("External 3D export")
     assert calls == ["GET"]
     page.get_by_role("checkbox").check()
     build.click()

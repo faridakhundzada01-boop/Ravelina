@@ -15,6 +15,6 @@ export function saveLook(look: Look) {
   const {inactive, photos, garment, texture, product, url, avatar, ...details} = look
   try {
     sessionStorage.setItem(key, JSON.stringify({...details,
-      avatar:avatar.map(s=>s && {tone:s.tone,ratio:s.ratio})}))
+      avatar:avatar.map(s=>s && {tone:s.tone,ratio:s.ratio,hair:s.hair})}))
   } catch { /* Keep the in-memory fitting usable. */ }
 }

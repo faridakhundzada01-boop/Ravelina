@@ -105,6 +105,12 @@
 .base-body canvas { flex: none; width: 4.5rem; background: #372c26; }
 .base-body > div { flex: 1; min-width: 0; }
 .body-switch { display: flex; margin-bottom: .4rem; }
+.hair-settings { display:flex; align-items:end; gap:.8rem; margin-bottom:1.4rem; }
+.hair-settings label { flex:1; }
+.hair-settings > div { display:flex; }
+.hair-settings button { display:grid; place-items:center; width:clamp(1.85rem,3vw,2.45rem); height:2.7rem; }
+.hair-settings i { width:1.3rem; height:1.3rem; border-radius:50%; }
+.hair-settings button[aria-pressed=true] i { outline:1px solid var(--oxblood); outline-offset:3px; }
 .salon .body-switch button, .salon .product button {
   flex: 1; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--rule);
   font-size: .85rem; transition: background .3s var(--ease),color .3s var(--ease);
@@ -125,6 +131,11 @@
 .salon .look-index > div { min-width: 0; }
 .salon :is(.weather-form, .look-index) { overflow-wrap: anywhere; }
 .salon .entry option { background: var(--paper); color: var(--ink); }
+.destination { margin-bottom:1rem; }
+.salon .destination .entry:has(input) { display:block; margin-top:.85rem; }
+.destination small { margin-top:.6rem; }
+.garment-panel .destination .entry:has(select) { display:flex; justify-content:space-between; align-items:center; }
+.garment-panel .destination .entry select { width:55%; }
 @media (min-width: 56.01rem) {
   .salon .stage { position: sticky; top: 0; align-self: start; height: max(45rem, calc(100svh - var(--bar))); }
   .studio-book { background: var(--obsidian); }

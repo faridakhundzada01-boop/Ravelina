@@ -41,7 +41,7 @@ export function useAvatar({photos,texture,gender,color,size,cut}: Look) {
     request('provider').then(r=>r.json()).then(data=>change(data.configured?'available':'disabled'))
       .catch(()=>change('offline'))
   }
-  useEffect(check, [])
+  useEffect(()=>{ if (complete && window.isSecureContext) check() },[complete])
   function clear() {
     active.current?.abort()
     active.current = null
@@ -56,7 +56,7 @@ export function useAvatar({photos,texture,gender,color,size,cut}: Look) {
   useEffect(()=>select('local'),[gender])
 
   async function start() {
-    if (!window.isSecureContext || !complete || active.current) return
+    if (!window.isSecureContext || !complete || active.current || !['available','failed'].includes(status)) return
     const controller = active.current = new AbortController()
     const signal = controller.signal
     change('busy')

@@ -1,126 +1,115 @@
+import form from './form.bin?inline&url'
 import { shape } from './mapping'
 import { limit, valid, type Look } from './model'
 import { cos, sin, PI, projector, sides, type Point, type Paint } from './surface'
+import { portrait, hair, eyes, rgb } from './portrait'
 
-type Section = [y: number, width: number, depth: number, z?: number, x?: number]
-const gold: Paint = [211,168,100], ivory: Paint = [255,253,246]
-const ring = (fn: (x:number, z:number, a:number) => Point) => Array.from({length:sides}, (_,i) => {
-  const a = PI*2*i/sides
-  return fn(sin(a),cos(a),a)
-})
-const ellipse = ([y,w,d,z=0,x=0]: Section) => ring((u,v) => [x+w*u,y,z+d*v])
+// CC0 MakeHuman, relaxed standing pose in 1/128 cm. See docs/ASSETS.md.
+// Header, two rest meshes, four blend weights per vertex, shared triangles.
+const data=Uint8Array.from(atob(form.split(',')[1]),c=>c.charCodeAt(0))
+const count=new Uint16Array(data.buffer,0,2)[0]
+const positions=new Int16Array(data.buffer,4,count*6)
+const joints=new Uint8Array(data.buffer,4+count*12,count*4)
+const faces=new Uint16Array(data.buffer,4+count*16)
+const ivory:Paint=[250,249,243], stitch:Paint=[215,209,195]
+const mix=(a:number,b:number,k:number)=>a+(b-a)*limit(k,0,1)
 
-// Dimensions are in centimetres on a 180 cm form. Measurements are normalized to
-// stature before fitting the torso, legs and shoes to the same articulated rig.
-export function drawFigure(canvas: HTMLCanvasElement, look: Look, yaw: number, zoom: number,
-  sit: number, walk: number, sway: number) {
-  const m = valid(look.metrics)
-  const height = m.height ?? 180
-  const ratio = (value: number | undefined, base: number) =>
-    value ? limit((value/base)*(180/height),.78,1.32) : 1
-  const build = m.weight ? limit(Math.sqrt(m.weight/67)*180/height,.85,1.18) : 1
-  const {width,depth,tone,face} = shape(look.avatar)
-  const male = look.gender === 'male'
-  const bronze: Paint = tone ?? [211,168,132]
-  const chest = m.chest ? ratio(m.chest,90) : build*width*(male ? 1.1 : 1)
-  const waist = m.waist ? ratio(m.waist,68) : build*width*(male ? 1.2 : 1)
-  const hips = m.hips ? ratio(m.hips,95) : build*width*(male ? .94 : 1)
-  const shoulders = m.shoulders ? ratio(m.shoulders,40) : width*(male ? 1.16 : 1)
-  const foot = ratio(m.shoe,39), leg = limit(ratio(m.leg,84),.945,1.055)
-  const seat = sit * 41 * leg, hip = 85 + (1-leg)*84
-  const {surface, paint} = projector(canvas, yaw, zoom, 90 + seat*.09)
-  const cloth = look.color ? ivory.map((_,i) => parseInt(look.color.slice(1+i*2,3+i*2),16)) as Paint : ivory
-  const seam = cloth.map(c => c*.78) as Paint
-  const ease = limit((look.size-2)*.55+(1-chest)*4,-.35,2.2)
-  const body = (sections: Section[], color=bronze, head=false) =>
-    surface(sections.map(([y,w,d,z,x]) => ellipse([y+seat,w,d*(head?1:depth),z,x])),color,1,head?face:undefined)
-
-  if (sit) {
-    body([[95,3,3],[96,16,16],[98,16,16],[99,2,2],[178-seat,2,2],[179-seat,15,15],[180-seat,15,15]],gold)
+export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom:number,
+  sit:number, walk:number, sway:number, turn=0) {
+  const m=valid(look.metrics), male=look.gender==='male'
+  const {width,depth,tone,face}=shape(look.avatar)
+  const height=m.height??180
+  const ratio=(value:number|undefined,base:number,fallback=1)=>
+    value?limit((value/base)*(180/height),.8,1.24):fallback
+  const build=m.weight?limit(Math.sqrt(m.weight/(male?75:65))*180/height,.88,1.14):1
+  const chest=ratio(m.chest,male?100:90,build*width)
+  const waist=ratio(m.waist,male?84:70,build*width)
+  const hips=ratio(m.hips,95,build*width)
+  const shoulder=ratio(m.shoulders,male?45:40,width)
+  const leg=limit(ratio(m.leg,84),.94,1.06),foot=ratio(m.shoe,39)
+  const hip=male?84:88,knee=male?128:130
+  const seat=sit*(knee-hip)*leg
+  const center=90+seat*.32-Math.max(0,1-1/zoom)*(83-seat*.68)
+  const {surface,human,project,paint}=projector(canvas,yaw+.48*turn,zoom,center)
+  const cloth=rgb(look.color), seam=cloth.map(v=>v*.82) as Paint
+  const skin=tone??(male?[196,146,114]:[222,172,138])
+  const head=portrait(look,skin,face)
+  const ease=limit(.54*(look.size-2)+(1-chest)*4,-.2,2.2)
+  const points=[]
+  for(let i=0;i<count;i++) {
+    const j=(i+(male?count:0))*3
+    const x=positions[j]/128,y=positions[j+1]/128,z=positions[j+2]/128
+    const arm=joints[4*i]/255,elbow=joints[4*i+1]/255
+    const thigh=joints[4*i+2]/255,shin=joints[4*i+3]/255
+    const side=x>0?1:-1, ax=Math.abs(x)
+    const torso=y<38?mix(1,shoulder,(y-24)/9):y<50?mix(shoulder,chest,(y-38)/12):
+      y<64?mix(chest,waist,(y-50)/14):mix(waist,hips,(y-64)/18)
+    const scale=mix(torso,build,(y-99)/24)
+    const scoop=Math.sqrt(Math.max(0,1-(ax/(look.cut?6:8.2))**2))
+    const neck=y-26-(look.cut?8:z>2?14:8)*scoop
+    const opening=look.cut ? (arm>.38 ? (look.cut===1?50:87)-y : 20) :
+      Math.max((male?16:14.6)-ax,(y-44)*.68)-arm*6
+    const edge=arm>.55 ? (look.cut ? opening : -6) : Math.min(neck,opening,104-y)
+    const drape=limit((y-50)/20,0,1)*limit((77-y)/6,0,1)*(1-arm)
+    const fold=drape*(ease+.27*sin(y*1.3+side*x*.16+sway)+.21*cos(x*.85+y*.6))
+    const layer=limit(edge*1.6,0,1)*(.32+fold+.08*look.weight)
+    const shoe=limit((y-168)/6,0,1)
+    let X=mix(x*scale,side*(ax+17*(shoulder-1)+Math.max(0,hips-1)*16*limit((y-45)/36,0,1)),arm)
+    X+=side*layer*limit(ax/14,0,1)+drape*sway*.58+shoe*(x-side*12)*(foot-1)
+    let Y=y+seat+(y-hip)*(leg-1)*thigh
+    let Z=z+(z-3)*(depth*scale-1)*limit((y-23)/10,0,1)*(1-arm)*(1-shoe)
+    // Ease the jersey across the chest instead of tracing individual landmarks.
+    if (!male && z>10 && y>39 && y<60) {
+      const contour=16.3-.016*(y-50)**2-.018*(ax-5)**2
+      Z+=.78*(contour-z)*limit((z-10)/4,0,1)*Math.sin((y-39)*PI/21)
+    }
+    Z+=Math.sign(z-3)*layer*limit(Math.abs(z-3)/7,0,1)+shoe*(z-3)*(foot-1)
+    // Skin each limb around the hip/knee or shoulder/elbow with the original weights.
+    if(thigh) {
+      const a=sit*1.5+side*walk*.43+turn*(side===1?.22:-.15)
+      const b=side===1?-.04*walk:-.8*walk
+      const dz=Z-(male?0:2),dy=(y-hip)*leg
+      const lower=(y-knee)*leg, bend=Z-(male?3:5)
+      Y+=thigh*(dy*(cos(a)-1)-dz*sin(a))+shin*(lower*(cos(b)-cos(a))-bend*(sin(b)-sin(a)))
+      Z+=thigh*(dy*sin(a)+dz*(cos(a)-1))+shin*(lower*(sin(b)-sin(a))+bend*(cos(b)-cos(a)))
+    }
+    if(arm) {
+      const a=-side*walk*.39+sit*.14+turn*side*.2, b=a+sit*.91+turn*.26
+      const dy=y-36,dz=Z-2
+      Y+=arm*(dy*(cos(a)-1)-dz*sin(a))+elbow*((y-63)*(cos(b)-cos(a))-dz*(sin(b)-sin(a)))
+      Z+=arm*(dy*sin(a)+dz*(cos(a)-1))+elbow*((y-63)*(sin(b)-sin(a))+dz*(cos(b)-cos(a)))
+      X-=side*elbow*sit*(y-63)*.29
+    }
+    const twist=turn*.55*limit((y-18)/24,0,1)*limit((92-y)/27,0,1)
+    const p=project([X*cos(twist)+Z*sin(twist),Y,Z*cos(twist)-X*sin(twist)])
+    p[5]=x
+    p[6]=y+(arm>.48?0:drape*(.32*sin(x*.52)+sway*x*.06))
+    p[7]=z
+    p[8]=edge
+    p[9]=arm
+    points.push(p)
   }
-  body([[0,.1,.1,-1],[.6,3.7,4,-1],[2,5.9,6.5,-1],[5,7.3,8.4,-.8],[9,7.5,9,-.5],
-    [13,6.9,8.7,.3],[16,5.9,7.7,1.1],[19,4.5,5.6,2.4],[20.7,2.6,3.1,4.5],[21,.1,.1,5]],bronze,true)
-  body([[14,5,5,-1],[21,4.7,5,-1.1],[25,5.3,5.6,-1],[27.5,8*shoulders,6,-.5],
-    [30,15*shoulders,7.3],[33,16*shoulders,7.9],[39,14*chest,9],[48,12*chest,9.4]])
-  body([[24.6,5.3,5.65,-1],[25.2,5.5,5.75,-1]],gold)
-
-  // A scooped neckline with a separate binding and a draped lower hem.
-  const profile: Section[] = [[27,9*shoulders,6.8],[30,16.8*shoulders,8.8],[34,17.2*shoulders,9.6],
-    [39,15.7*chest,10.2],[44,16.2*chest,11.6,1],[47,16*chest,12.3,1],[50,15*chest,11.7,.5],
-    [54,14*chest,10.2],[61,12.4*waist,9.5],[67,12*waist,9],[73,14*hips,10.7*hips],[80,16*hips,11]]
-  const top = (offset: number, fixed = false) => ring((x,z,a) => {
-    const scoop = Math.sqrt(Math.max(0,1-(x/.54)**2))
-    const arm = Math.sqrt(Math.max(0,1-(z/.54)**2))
-    const start = 28.5 + (look.cut ? 5 : z>0 ? 12 : 5)*scoop + (look.cut ? 5 : 15)*arm
-    const y = fixed ? offset : start+(46-start)*offset
-    const k = profile.findIndex(p => p[0] >= y)
-    const l = profile[k-1], r = profile[k]
-    const f = (y-l[0])/(r[0]-l[0])
-    const at = (n: number) => (l[n]||0)*(1-f)+(r[n]||0)*f
-    const drape = limit((y-51)/20,0,1)
-    const fold = drape*(ease + (.22+ease*.09)*sin(a*9+y*.5) + .25*sin(y*1.9+x*3+sway) + Math.abs(sway)*.4*sin(a*7))
-    const dart = male ? -1.15*Math.max(0,z) : Math.exp(-(((y-46)/6)**2)) * Math.max(0,z) * (1.4-4*(Math.abs(x)-.44)**2)
-    return [x*(at(1)+fold)+sway*drape,y+seat+drape*(.42*sin(3*a)+sway*x),(z*(at(2)+fold)+at(3)+dart)*depth]
+  if(sit>.1) {
+    const base=95+seat
+    surface([[base,1],[base+1,16],[base+3,16],[base+4,2],[179,2],[180,15],[181,15]].map(([y,r])=>
+      Array.from({length:sides},(_,i):Point=>[sin(i*2*PI/sides)*r,y,cos(i*2*PI/sides)*r])),[171,131,78])
+  }
+  const texture=look.texture
+  const dye:Paint=[0,0,0]
+  human(points,faces,(x,y,z,edge,arm)=>{
+    if(y<24) return head(x,y,z)
+    if(edge<0) return skin
+    if(arm>.5) return edge<.48?seam:cloth
+    if(y>71) return y<71.55||edge<.55||Math.abs(y-74)<.14?stitch:ivory
+    if(edge<.48 || Math.abs(y-70.5)<.2) return seam
+    if(!texture || z<4 || y<33 || y>72 || Math.abs(x)>16) return cloth
+    const k=texture.size-1
+    const index=4*(Math.round(k*(.5+x/32))+texture.size*Math.round(k*(y-33)/39))
+    const alpha=texture.data[index+3]/255*limit((z-4)/5,0,1)*limit((16-Math.abs(x))/2,0,1)
+    for(let i=0;i<3;i++) dye[i]=cloth[i]+(texture.data[index+i]-texture.mean[i])*alpha
+    return dye
   })
-  const binding = top(.045)
-  surface([top(0),binding],seam,.3)
-  const hem = top(71,true)
-  surface([binding,top(.1),top(.18),top(.26),top(.36),top(.52),top(.78),top(1),...[48,50,53,57,61,64,66,67,68,69,70].map(y=>top(y,true)),hem],cloth,look.material===1 ? .8 : .34,look.texture)
-  surface([hem,top(71.55,true)],seam,.3)
-  const pelvis = ([y,w,d,z]: Section) => ellipse([y+seat,w*hips,d*hips*depth,z])
-  surface([[70,12,8.8],[73,13.8,10.2],[76,15.5,11.4],[hip-2,17.3,12.4,-.5],[hip+2,17.6,12.3,-.5],
-    [hip+5,17.6,12],[hip+6,17.6,11.8]].map(s=>pelvis(s as Section)),ivory,.35)
-
-  for (const side of [-1,1]) {
-    const angle = sit*1.48 + walk*side*.45 + .05*side*(1-sit)
-    const shin = -.05 - walk*(side===1 ? -.36 : .54)
-    const kneeY = hip+seat+43*leg*cos(angle), kneeZ = 43*leg*sin(angle)
-    function lower([t,w,d,z=0,dx=0]: Section) {
-      const thigh = t < 43
-      const y = thigh ? hip+seat+t*leg*cos(angle) : kneeY+(t-43)*leg*cos(shin)
-      const depth = thigh ? t*leg*sin(angle) : kneeZ+(t-43)*leg*sin(shin)
-      const bend = angle+(shin-angle)*limit((t-36)/14,0,1)
-      const scale = hips+(build-hips)*limit((t-24)/16,0,1)
-      return ring((x,v) => [side*(8.55*hips+dx)+w*scale*x,
-        y-d*v*sin(bend)*scale, depth+z+d*v*cos(bend)*scale])
-    }
-    const legPart = (rows: Section[], color: Paint) => surface(rows.map(lower),color,color===bronze ? 1 : .34)
-    // Split the hip ellipse into two contoured cuffs without a hard joint at the groin.
-    const split = (y:number,w:number,d:number) => ring((x,z) => {
-      const u = .5*(x+side)
-      return [u*hips*w,hip+seat+y,Math.sign(z)*d*hips*depth*Math.sqrt(1-u*u)]
-    })
-    if (sit > .05) legPart([[-7,.1,.1],[-4,8.2,9],[0,9,11.5],[6,9,11.5],[13,8.9,10.6],[18,8.5,10]],ivory)
-    surface([split(5,17.6,12),split(6,17.6,11.8),split(8,17.5,11.4),
-      lower([12,9,10.9]),lower([16,8.7,10.3]),lower([18,8.5,10])],ivory,.34)
-    legPart([[18,8.5,10],[18.6,8.5,10],[18.9,8,9.4]],[211,204,192])
-    legPart([[17,8.2,9.4],[23,7.5,9],[30,6.1,7.6],[37,5.2,6],[41,5,5.9,1],[44,4.6,5.5,1],
-      [47,4.6,5],[53,5.1,5.8,-1,.45],[58,5.15,6,-1.4,.6],[66,4,4.8,-1,.6],
-      [76,2.8,3.6,-.35,.5],[82,2.65,3.35,0,.35],[87,2.4,3]],bronze)
-    const ankle = kneeY + 41*leg*cos(shin), toe = kneeZ+41*leg*sin(shin)
-    const shoe = ([y,w,d,z=0]: Section) => ellipse([ankle+y,w*foot,d*foot,toe+z*foot,side*8.55*hips])
-    surface([[-3,2.6,3],[0,2.9,3.6],[3,3.2,5,1],[5,3.6,7.4,3],[7,4.2,10.7,6.2],
-      [9,4.3,11,6.5],[10,3.9,10.4,6],[10.2,.1,.1]].map(s=>shoe(s as Section)),bronze)
-
-    const swing = -walk*side*.4 + sit*.48
-    const arm = ([t,w,d,dx=0,z=0]: Section) => {
-      const a = swing + limit((t-26)/8,0,1)*(.17+sit*.73)
-      const y = 34+seat+Math.min(30,t)*cos(swing)+Math.max(0,t-30)*cos(a)
-      const depth = Math.min(30,t)*sin(swing)+Math.max(0,t-30)*sin(a)
-      const spread = 16*shoulders+dx + Math.max(0,hips-1)*14*limit(t/42,0,1)
-      return ring((x,v) => [side*(spread - sit*Math.max(0,t-30)*.25)+x*w*build,
-        y-d*v*sin(a),depth+d*v*cos(a)+z])
-    }
-    const armRings: Section[] = [[-4,.1,.1,-1],[-3,3,3],[-1,4.8,4.8],[2,5.2,5.5,.6],[6,5,5,1.6],[11,4.4,4.8,2.4],
-      [17,3.85,4.4,3.7],[24,3,3.4,4.8],[29,2.95,3,5.6,-.4],[33,3.4,3.65,6.25],[38,3.1,3.5,7],
-      [46,2.1,2.7,7.9],[52,1.7,2.35,8.5],[54,1.6,2.4,8.6],[57,1.8,3.2,8.6],[61,1.55,3.15,8.4],
-      [65,1.2,2.4,7.9],[69,.6,1.4,7.1],[70,.15,.4,6.7]]
-    surface(armRings.map(arm), bronze)
-    if (look.cut) {
-      const sleeve = armRings.slice(0,look.cut===1 ? 6 : 12)
-      surface(sleeve.map(([t,w,d,x=0,z])=>arm([t-.2,w+.6,d+.6,x+sway*.4,z])),cloth,.32)
-    }
-    surface([arm([52,1.78,2.47,8.5]),arm([52.6,1.78,2.47,8.5])], gold)
-  }
+  eyes(surface,male,seat)
+  hair(surface,look,seat,sway)
   paint()
 }

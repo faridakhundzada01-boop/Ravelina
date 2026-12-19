@@ -1,11 +1,12 @@
-// Orthographic, depth-tested lofts. Rows follow the limb, columns wrap its circumference.
-// Project only the model, leaving the paper, orbit and lighting on separate CSS layers.
+// Smooth per-vertex lighting and a shared depth buffer for the figure, cloth and hair.
 export type Point = [number, number, number]
 export type Paint = [number, number, number]
 export type Texture = { data: Uint8ClampedArray, mean: Paint, size: number, face?: boolean }
-export type Surface = (rows: Point[][], color: Paint, gloss?: number, texture?: Texture) => void
+export type Surface = (rows: Point[][], color: Paint, gloss?: number) => void
 export const {sin, cos, PI} = Math
 export const sides = 48
+type Vertex = [number,number,number,number,number,number,number,number,number,number]
+type Material = (x:number,y:number,z:number,edge:number,arm:number) => Paint
 
 export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, center: number) {
   const ctx = canvas.getContext('2d')!
@@ -15,13 +16,19 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
   const depths = new Float32Array(width * height).fill(-Infinity)
   const scale = height * zoom / 196
   const c = cos(yaw), s = sin(yaw)
-  const project = ([x,y,z]: Point): Point => {
+  function project([x,y,z]:Point):Vertex {
     const depth = z*c - x*s
-    return [width/2 + (x*c + z*s)*scale, height/2 + (y-center + depth*.035)*scale, depth]
+    return [width/2 + (x*c + z*s)*scale, height/2 + (y-center + depth*.035)*scale, depth,0,0,x,y,z,0,0]
   }
-
-  type Vertex = [number,number,number,number,number,number,number,number]
-  function triangle(a: Vertex, b: Vertex, d: Vertex, color: Paint, texture?: Texture) {
+  function light(p:Vertex,x:number,y:number,z:number,gloss:number) {
+    const len = Math.sqrt(x*x+y*y+z*z) || 1
+    const key = (-.62*x-.6*y+.5*z)/len
+    const rim = Math.max(0,(.94*x-.3*y-.2*z)/len)
+    const highlight = Math.max(0,(-.38*x-.35*y+.85*z)/len)
+    p[3]=Math.max(.34,.60+.42*key+.24*rim+.10*z/len)
+    p[4]=(highlight**22*48 + rim**4*116)*gloss + 4
+  }
+  function triangle(a: Vertex, b: Vertex, d: Vertex, color: Paint, shade?:Material) {
     const bx = b[0]-a[0], by = b[1]-a[1], dx = d[0]-a[0], dy = d[1]-a[1]
     const det = bx*dy-by*dx
     if (det < .001) return
@@ -39,57 +46,52 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
         const z = a[2]*w + b[2]*u + d[2]*v
         if (depths[pos] > z) continue
         depths[pos] = z
-        const light = w*a[3]+u*b[3]+v*d[3], shine = w*a[4]+u*b[4]+v*d[4]
-        let red=color[0], green=color[1], blue=color[2]
-        if (texture) {
-          // Interpolate object-space coordinates so the print follows folds and rotation.
-          const col = Math.round(w*a[5]+b[5]*u+d[5]*v)
-          const row = Math.round(w*a[6]+b[6]*u+d[6]*v)
-          const at = (row*texture.size+col)*4
-          const alpha = texture.data[at+3]/255*(w*a[7]+b[7]*u+d[7]*v)
-          red += alpha*(texture.data[at]-texture.mean[0])
-          green += alpha*(texture.data[at+1]-texture.mean[1])
-          blue += alpha*(texture.data[at+2]-texture.mean[2])
-        }
-        pixels[pos*4] = red*light+shine
-        pixels[pos*4+1] = green*light+shine*.95
-        pixels[pos*4+2] = blue*light+shine*.84
+        const lit = w*a[3]+u*b[3]+v*d[3], shine = w*a[4]+u*b[4]+v*d[4]
+        const rgb=shade ? shade(w*a[5]+u*b[5]+v*d[5],w*a[6]+u*b[6]+v*d[6],w*a[7]+u*b[7]+v*d[7],
+          w*a[8]+u*b[8]+v*d[8],w*a[9]+u*b[9]+v*d[9]) : color
+        pixels[pos*4] = rgb[0]*lit+shine
+        pixels[pos*4+1] = rgb[1]*lit+shine*.95
+        pixels[pos*4+2] = rgb[2]*lit+shine*.84
         pixels[pos*4+3] = 255
       }
     }
   }
 
-  const surface: Surface = (rows,color,gloss=1,texture) => {
+  function human(points:Vertex[], faces:Uint16Array, shade:Material) {
+    const normals=new Float32Array(points.length*3)
+    for(let i=0;i<faces.length;i+=3) {
+      const a=points[faces[i]],b=points[faces[i+1]],d=points[faces[i+2]]
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=(b[2]-a[2])*scale
+      const vx=d[0]-a[0],vy=d[1]-a[1],vz=(d[2]-a[2])*scale
+      const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
+      for(let j=i;j<i+3;j++) {
+        const k=faces[j]*3
+        normals[k]+=x
+        normals[k+1]+=y
+        normals[k+2]+=z
+      }
+    }
+    points.forEach((p,i)=>light(p,normals[i*3],normals[i*3+1],normals[i*3+2],p[8]>0?.2:.42))
+    for(let i=0;i<faces.length;i+=3)
+      triangle(points[faces[i]],points[faces[i+1]],points[faces[i+2]],[0,0,0],shade)
+  }
+  const surface: Surface = (rows,color,gloss=1) => {
     const mesh = rows.map(row => row.map(project))
-    let prev: Vertex[] = []
     mesh.forEach((ring,i) => {
-      const vertices = ring.map((p,j): Vertex => {
-        const a = ring[(j+sides-1)%sides], b = ring[(j+1)%sides]
+      const n=ring.length
+      ring.forEach((p,j)=>{
+        const a = ring[(j+n-1)%n], b = ring[(j+1)%n]
         const l = mesh[Math.max(0,i-1)][j], r = mesh[Math.min(i+1,mesh.length-1)][j]
         const ax = b[0]-a[0], ay = b[1]-a[1], az = (b[2]-a[2])*scale
         const bx = r[0]-l[0], by = r[1]-l[1], bz = (r[2]-l[2])*scale
-        const x = ay*bz-az*by, y = az*bx-ax*bz, z = ax*by-ay*bx
-        const len = Math.hypot(x,y,z) || 1
-        const key = (-.65*x-.59*y+.48*z)/len
-        const rim = Math.max(0,(.94*x-.3*y-.18*z)/len)
-        const highlight = Math.max(0,(-.38*x-.35*y+.85*z)/len)
-        const light = .50 + .47*key + .27*rim + .1*z/len
-        const angle = j*2*PI/sides
-        const end = (texture?.size ?? 1)-1
-        const col = end*(.5+.49*sin(angle))
-        const start = rows[0][0][1]
-        const span = rows[rows.length-1][0][1]-start
-        const row = texture ? end*Math.min(1,Math.max(0,(rows[i][j][1]-start)/span)) : 0
-        const opacity = Math.min(1,Math.max(0,cos(angle)*(texture?.face?2:4)))
-        return [...p, Math.max(.22,light), (highlight**22*58 + rim**4*135)*gloss + 6, col,row,opacity]
+        light(p,ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx,gloss)
       })
-      if (i) for (let j=0; j<sides; j++) {
-        const k = (j+1)%sides
-        triangle(prev[j],prev[k],vertices[k],color,texture)
-        triangle(prev[j],vertices[k],vertices[j],color,texture)
+      if (i) for (let j=0; j<n; j++) {
+        const k=(j+1)%n, prev=mesh[i-1]
+        triangle(prev[j],prev[k],ring[k],color)
+        triangle(prev[j],ring[k],ring[j],color)
       }
-      prev = vertices
     })
   }
-  return {surface, paint: () => ctx.putImageData(frame,0,0)}
+  return {surface, human, project, paint: () => ctx.putImageData(frame,0,0)}
 }

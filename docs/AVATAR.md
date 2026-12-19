@@ -1,6 +1,6 @@
 # Four-view reconstruction
 
-Ravelina defaults to local illustrative fitting. Check `GET /api/avatar/provider` for configuration status. It checks settings only. A successful job is the credential and output check.
+Ravelina opens with an illustrative local fitting using the [bundled human mesh](ASSETS.md). Measurements and photo estimates update this model immediately. Only after four photos are present on a secure page does the browser check whether a separate opt-in export is available.
 
 ## Private setup
 
@@ -19,6 +19,8 @@ In My design, upload four consistent, upright full-body views. Check the transfe
 
 ## Style and weather
 
-The five original A/B questions use outfit, footwear, accessory and color choices, informed by [Tote](https://tote.fyi/tools/fashion-style-quiz) and [BuzzQuiz](https://www.buzzquiz.io/style-quiz). Weighted votes select one of five style profiles. Earlier silhouettes break close ties. The palette describes personal color preferences. The profile affects material preferences and the palette sets the color reference used in illustrative scoring.
+The eleven A/B questions use 22 [local photographs](ASSETS.md). The sequence draws on [Tote](https://tote.fyi/tools/fashion-style-quiz) and [BuzzQuiz](https://www.buzzquiz.io/style-quiz). Weighted votes select one of five style profiles. The first choice breaks close ties. The profile affects material preferences and the palette sets the color reference used in illustrative scoring.
+
+Eight occasion presets and an open description share the same local rules. Azerbaijani and English keywords select the event and adjust the advice for weather and setting. Unrecognized descriptions use everyday guidance. Only the broad dress code enters score requests. Without a forecast, Analysis offers explicit sample conditions.
 
 Location is optional. Browser GPS requires a [secure context and permission](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition). The IP button independently requests an approximate location from [ipapi](https://ipapi.co/api/) in the browser. A VPN can change this result. GPS and IP coordinates are rounded to one decimal place before the weather request. City lookup remains available without either permission or IP lookup.

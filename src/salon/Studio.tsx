@@ -4,6 +4,7 @@ import { Body } from './Body'
 import { Product } from './Product'
 import { Choice, Upload } from './Fields'
 import { Stage } from './Stage'
+import { OccasionField } from './OccasionField'
 import { palette, sizes, terms, type View } from './model'
 import './studio.css'
 
@@ -29,6 +30,7 @@ export function Studio(props: View) {
         {look.undertone && ' · '+(look.undertone==='warm'?t('İsti neytrallar','Warm neutrals'):t('Soyuq neytrallar','Cool neutrals'))}</p>}
       <Body {...props} compact />
       <Provider {...props} compact />
+      <OccasionField {...props} />
       <div className="source">
         {[t('Şəkil yüklə','Upload image'),t('Məhsul linki','Product URL')].map((label,i) =>
           <button key={i} aria-pressed={file === !i} onClick={() => {

@@ -6,6 +6,7 @@ const icons = [
   'M12 7v7l-3 8m3-8 3 8M6 15l2-7 4-1 4 1 2 7',
   'M8 7v8h9v7m-10-5h6m-8-6v6h4v5M9 8l3 4h5',
   'M13 7l-3 7 4 3 2 5m-6-8-5 8M5 12l3-4 5-1 3 5h4',
+  'M12 7v8l-4 7m4-7 4 7M5 11q-4 5 7 5t7-5m0 0v4m0-4h-4',
 ]
 
 export function Stage({look,set,t,reconstruction:job}: View) {
@@ -20,7 +21,7 @@ export function Stage({look,set,t,reconstruction:job}: View) {
     return Math.hypot(a.x-b.x,a.y-b.y)
   }
   const release = (e: React.PointerEvent) => { pointers.delete(e.pointerId) }
-  const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), sway:0, velocity:0})
+  const motion = useRef({angle, zoom, sit: +(look.pose===1), walk: +(look.pose===2), turn: +(look.pose===3), sway:0, velocity:0})
   const {pose,weight,material,color,metrics,size,gender,avatar,texture,cut} = look
   useEffect(()=>{
     if (!external || !job.asset) return
@@ -39,14 +40,14 @@ export function Stage({look,set,t,reconstruction:job}: View) {
       return
     }
     const m = motion.current
-    const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2)}
+    const target = {angle, zoom, sit: +(pose===1), walk: +(pose===2), turn: +(pose===3)}
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0, last = performance.now()
     function render(time: number) {
       const dt = limit((time-last)/16.67,.5,2)
       last = time
       let moving = false
-      for (const key of ['angle','zoom','sit','walk'] as const) {
+      for (const key of ['angle','zoom','sit','walk','turn'] as const) {
         const delta = target[key]-m[key]
         if (reduced.matches || Math.abs(delta)<.002) { m[key]=target[key]; continue }
         moving = true
@@ -62,15 +63,15 @@ export function Stage({look,set,t,reconstruction:job}: View) {
       const animating = moving || !!(m.sway || m.velocity)
       // Use display resolution during motion and supersample the final frame.
       const stage = canvas.current!
-      const height = animating ? 640 : 1200
+      const height = animating ? 640 : 1600
       if (stage.height !== height) { stage.height = height; stage.width = height*.75 }
-      drawFigure(stage,look,m.angle*Math.PI/180,m.zoom,m.sit,m.walk,m.sway)
+      drawFigure(stage,look,m.angle*Math.PI/180,m.zoom,m.sit,m.walk,m.sway,m.turn)
       if (animating) frame=requestAnimationFrame(render)
     }
     frame=requestAnimationFrame(render)
     return () => cancelAnimationFrame(frame)
-  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut, external, viewer, job.mode])
-  const adjust = (n:number) => scale(v => limit(v+n,.82,1.64))
+  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut, external, viewer, job.mode,look.hair,look.hairColor])
+  const adjust = (n:number) => scale(v => limit(v+n,.82,2.2))
   const turn = (n:number) => rotate(v => v+n)
   const degrees = (Math.round(angle)%360+360)%360
   const tall = valid(metrics).height
@@ -95,7 +96,7 @@ export function Stage({look,set,t,reconstruction:job}: View) {
         if (pointers.size === 1) turn((e.clientX-last.x)*.75)
         else if (before > 5) {
           const factor = distance()/before
-          scale(v => limit(v*factor,.82,1.64))
+          scale(v => limit(v*factor,.82,2.2))
         }
       }}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}

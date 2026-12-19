@@ -1,6 +1,6 @@
 import type { Paint, Texture } from './surface'
 
-export type ViewSample = { tone: Paint, ratio: number, face?: Texture }
+export type ViewSample = { tone: Paint, ratio: number, face?: Texture, hair?: number }
 export type Translate = (az: string, en: string) => string
 export type Forecast = { place: string, low: number, high: number, rain: number, wind: number, day: string, source: 'gps'|'ip'|'city', checked: number }
 export const metrics = [
@@ -16,14 +16,16 @@ export const palette = ['#fbf8ef', '#7d2338', '#2d2826', '#b99b75', '#384559', '
 export const terms = (t: Translate) => ({
   styles: [t('Klassik','Tailored'), t('Minimalist','Minimalist'), t('Romantik','Romantic'), t('Avanqard','Avant-garde'), t('Küçə stili','Streetwear')],
   cuts: [t('Mayka','Tank'), t('Futbolka','T-shirt'), t('Uzunqol','Long sleeve')],
-  poses: [t('Ayaq üstə','Standing'), t('Oturulu','Seated'), t('Yeriyiş','Walking')],
+  poses: [t('Ayaq üstə','Standing'), t('Oturulu','Seated'), t('Yeriyiş','Walking'), t('Dönüş','Turn')],
   fabrics: [t('Pambıq','Cotton'), t('İpək','Silk'), t('Yun','Wool'), t('Kətan','Linen'), t('Sintetik','Synthetic')],
   weights: [t('Nazik','Light'), t('Orta','Medium'), t('Qalın','Heavy')],
   origin: [t('Naməlum','Unknown'), t('Sənədli','Documented'), t('Replika','Replica')],
-  occasions: [t('Gündəlik','Casual'), t('Ofis','Office'), t('Axşam','Evening'), t('İdman','Sport')],
+  occasions: [t('Gündəlik','Casual'),t('Ofis','Office'),t('Axşam/Ziyafət','Evening'),t('İdman','Sport'),
+    t('Toy','Wedding'),t('Məktəb','School'),t('Universitet','University'),t('Səyahət','Travel'),t('Digər','Others')],
   colors: [t('Fil sümüyü','Ivory'), t('Bordo','Burgundy'), t('Kömür','Charcoal'), t('Qum','Sand'), t('Lacivərd','Navy'), t('Zeytun','Olive')],
 })
 export type Look = {
+  hair?: number, hairColor?: number, context?: string, conditions?: number,
   inactive?: Pick<Look,'texture'|'garment'|'product'|'color'|'cut'|'size'|'material'|'weight'|'brand'|'origin'>,
   gender: 'male' | 'female', avatar: (ViewSample | null)[], cut: number, texture?: Texture,
   product?: string, metrics: Measures, photos: (File | undefined)[], style?: number, undertone?: 'warm'|'cool', answers?: number[], forecast?: Forecast, city: string,

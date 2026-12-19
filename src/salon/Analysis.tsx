@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import '../local.js'
+import { OccasionField } from './OccasionField'
 import { Choice } from './Fields'
+import { occasionFor } from './occasion'
 import { shape } from './mapping'
 import { palette, sizes, terms, valid, type View } from './model'
 import { reference, review } from './review'
@@ -40,15 +42,16 @@ function Dial({score, label}: {score: number, label: string}) {
 export function Analysis({look,set,t,next}: View) {
   const [open, expand] = useState(0)
   const [remote, sync] = useState<{key:string, value:number, fit:number, style:number}>()
-  const {occasions,fabrics,weights,origin,poses} = terms(t)
+  const {fabrics,weights,origin,poses} = terms(t)
   const {age,...measurements}=valid(look.metrics)
   const {width,depth}=shape(look.avatar)
   const f=look.forecast
   const request = {garment_color:look.color||palette[0],reference_color:reference(look.style,look.undertone),
     language:t('az','en'),gender:look.gender,measurements,age,size:sizes[look.size],style:look.style, undertone:look.undertone,
     avatar_width:width,avatar_depth:depth, material:look.material,thickness:look.weight,
-    occasion:['casual','office','party','sport'][look.occasion],garment_type:'top',
-    weather:f && f.rain>=50 ? 'rainy' : f && f.high<14 ? 'cold' : f && f.high>24 ? 'hot' : 'mild'}
+    occasion:occasionFor(look).code,garment_type:'top',
+    weather:!f ? ['mild','cold','hot','rainy','mild'][look.conditions??0] :
+      f.rain>=50 ? 'rainy' : f.high<14 ? 'cold' : f.high>24 ? 'hot' : 'mild'}
   const key = JSON.stringify(request)
   useEffect(() => {
     const controller = new AbortController()
@@ -86,7 +89,10 @@ export function Analysis({look,set,t,next}: View) {
     <section className="paper breakdown">
       <div className="kicker">{t('Beş meyar','Five criteria')}</div>
       <h2>{t('Stil','Style')} <em>{t('uyğunluğu','match')}</em></h2>
-      <Choice label={t('Məkan','Occasion')} value={look.occasion} choices={occasions} select={occasion=>set({occasion})} />
+      <OccasionField look={look} set={set} t={t}/>
+      {!f && <Choice label={t('Nümunə hava','Sample weather')} value={look.conditions??0}
+        choices={[t('Mülayim','Mild'),t('Soyuq','Cold'),t('İsti','Hot'),t('Yağışlı','Rainy'),t('Küləkli','Windy')]}
+        select={conditions=>set({conditions})}/>}
       <div className="criteria">{notes.map(({title,score,text},i)=>
         <div key={i}><button aria-expanded={open===i} aria-controls={'note-'+i} onClick={()=>expand(i===open?-1:i)}>
           <span>0{i+1}</span>{title}<strong>{score}</strong><i>{open===i?'−':'+'}</i>
