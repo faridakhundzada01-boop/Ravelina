@@ -65,17 +65,17 @@ function printArea(data:Uint8ClampedArray) {
     }
     if (right-left>=12) rows.push({y,left,width:right-left})
   }
-  if (rows.length>25 && (data[3]<100 || bg.every(v=>v>200))) {
+  if (rows.length>25 && rows[0].width>18 && (data[3]<100 || bg.every(v=>v>200))) {
     const hem=rows[Math.floor(rows.length*.95)]
     const height=hem.y-rows[0].y
     return [hem.left+hem.width*.07,rows[0].y+height*.1,hem.width*.86,height*.87]
   }
-  return [16,13,64,68]
+  return [41,30,14,14]
 }
 
-export function textile(image: ImageBitmap) {
+export function textile(image: ImageBitmap, crop?:number[]) {
   const grid = pixels(image)
-  const [x,y,w,h] = printArea(grid)
+  const [x,y,w,h] = crop ?? printArea(grid)
   const c = document.createElement('canvas')
   c.width=c.height=256
   const ctx = c.getContext('2d')!

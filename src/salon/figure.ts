@@ -99,14 +99,18 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
   human(points,faces,(x,y,z,edge,arm)=>{
     if(y<24) return head(x,y,z)
     if(edge<0) return skin
-    if(arm>.5) return edge<.48?seam:cloth
-    if(y>71) return y<71.55||edge<.55||Math.abs(y-74)<.14?stitch:ivory
+    if(arm<=.5 && y>71) return y<71.55||edge<.55||Math.abs(y-74)<.14?stitch:ivory
     if(edge<.48 || Math.abs(y-70.5)<.2) return seam
-    if(!texture || z<4 || y<33 || y>72 || Math.abs(x)>16) return cloth
+    if(!texture) return cloth
+    // Mirror the back and sleeve panels at their seams, keeping the neckline
+    // and hem in the same material as the front when the figure turns.
+    const side=arm>.5 ? x-Math.sign(x)*22 : x
+    const u=.5+.5*side/(Math.abs(side)+Math.abs(z)*1.4+.01)
+    const v=limit((y-26)/(arm>.5 && look.cut===2?61:45),0,1)
     const k=texture.size-1
-    const index=4*(Math.round(k*(.5+x/32))+texture.size*Math.round(k*(y-33)/39))
-    const alpha=texture.data[index+3]/255*limit((z-4)/5,0,1)*limit((16-Math.abs(x))/2,0,1)
-    for(let i=0;i<3;i++) dye[i]=cloth[i]+(texture.data[index+i]-texture.mean[i])*alpha
+    const index=4*(Math.round(k*u)+texture.size*Math.round(k*v))
+    const alpha=texture.data[index+3]/255
+    for(let i=0;i<3;i++) dye[i]=limit(cloth[i]+(texture.data[index+i]-texture.mean[i])*alpha,0,255)
     return dye
   })
   eyes(surface,male,seat)

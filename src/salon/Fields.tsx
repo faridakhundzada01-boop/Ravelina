@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {useFilePreview} from './useFilePreview'
 import type { Translate } from './model'
 
 export function Choice({label, choices, value, select}: {
@@ -14,14 +15,9 @@ export function Choice({label, choices, value, select}: {
 export function Upload({label, file, choose, children, t, applied}: {
   label: string, file?: File, applied?:boolean, choose: (file?: File, image?: ImageBitmap) => void, children: ReactNode, t: Translate
 }) {
-  const [image, preview] = useState('')
+  const image=useFilePreview(file)
   const [error, reject] = useState(false)
   const ticket = useRef(0)
-  useEffect(() => {
-    const url = file ? URL.createObjectURL(file) : ''
-    preview(url)
-    return () => { if (url) URL.revokeObjectURL(url) }
-  }, [file])
   useEffect(() => () => { ticket.current++ }, [])
   async function read(f?: File) {
     if (!f) return

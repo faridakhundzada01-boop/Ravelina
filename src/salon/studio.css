@@ -1,3 +1,21 @@
+.import-fallback {width:min(92vw,27rem);max-height:90svh;overflow:auto;padding:1.5rem;background:var(--linen);color:var(--ink);border:1px solid var(--rule)}
+.import-fallback::backdrop {background:#17110ec9}
+.import-fallback p {margin:.8rem 0}
+.import-fallback .file-slot {height:4rem;margin-bottom:.75rem}
+.import-fallback button {min-height:2.75rem}
+.crop,.fit-report { margin:.9rem 0; }
+.crop summary,.fit-report summary {cursor:pointer;text-decoration:underline}
+.crop-image {position:relative;width:9rem;margin:.65rem auto}
+.crop-image img {display:block;width:100%;height:auto}
+.crop-image i {position:absolute;border:2px solid white;outline:1px solid var(--ink)}
+.crop label,.photo-fit label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.8rem}
+.crop button,.crop summary {min-height:2.75rem}
+.photo-fit {margin:0;text-align:center}
+.photo-fit canvas,.stage .photo-fit canvas {position:static;transform:none;display:block;margin:auto;max-width:100%;width:auto;height:min(57vh,36rem);cursor:default}
+.photo-fit figcaption,.photo-fit label {color:var(--champagne);font-size:.78rem}
+.paper .photo-fit figcaption,.paper .photo-fit label {color:var(--ink)}
+.photo-fit div {max-width:20rem;margin:auto}
+.photo-stage {padding:var(--trim)}
 .salon .studio-book { grid-template-columns: minmax(0,59fr) minmax(29rem,41fr); }
 .salon .stage {
   --base: 8.75rem;

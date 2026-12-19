@@ -38,8 +38,8 @@ class FittingTests(unittest.TestCase):
     def test_product_and_relative_image(self, get):
         url = "https://example.test/shop/top"
         page = b'''<meta property="og:image" content="../top.png">
-          <script type="application/ld+json">{"@graph":[{"@type":"Product","size":"S",
-          "brand":{"name":"Example"},"material":"Silk","color":"Red"}]}</script>'''
+          <script type="application/ld+json">{"mainEntity":{"@graph":[{"@type":["Product"],"size":"S",
+          "brand":{"name":"Example"},"material":"Silk","color":"Red"}]}}</script>'''
         get.side_effect = [(url, "text/html", page), ("", "image/png", swatch())]
         r = self.client.post("/api/product", json={"url": url})
         self.assertEqual(r.status_code, 200)

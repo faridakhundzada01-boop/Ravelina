@@ -1,6 +1,7 @@
 import io
 import struct
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -39,6 +40,12 @@ class ApiTests(unittest.TestCase):
         response = self.client.post("/api/tryon", files=files)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["preview"].startswith("data:image/jpeg;base64,"))
+
+    @patch.dict("os.environ", {"TRYON_PROVIDER": "http", "TRYON_API_URL": "https://example.test", "TRYON_API_KEY": "test"})
+    def test_external_tryon_requires_consent(self):
+        self.assertEqual(self.client.get("/api/tryon/provider").json(), {"available": True})
+        files = {key: (key + ".png", png(), "image/png") for key in ("body", "clothing")}
+        self.assertEqual(self.client.post("/api/tryon", files=files).status_code, 422)
 
     def test_reject_invalid_image(self):
         files = {"body": ("bad.png", b"invalid", "image/png"), "clothing": ("ok.png", png(), "image/png")}

@@ -26,9 +26,9 @@ export const terms = (t: Translate) => ({
 })
 export type Look = {
   hair?: number, hairColor?: number, context?: string, conditions?: number,
-  inactive?: Pick<Look,'texture'|'garment'|'product'|'color'|'cut'|'size'|'material'|'weight'|'brand'|'origin'>,
+  inactive?: Pick<Look,'texture'|'garment'|'product'|'color'|'cut'|'size'|'material'|'weight'|'brand'|'origin'|'title'>,
   gender: 'male' | 'female', avatar: (ViewSample | null)[], cut: number, texture?: Texture,
-  product?: string, metrics: Measures, photos: (File | undefined)[], style?: number, undertone?: 'warm'|'cool', answers?: number[], forecast?: Forecast, city: string,
+  placement?:number, fitWidth?:number, fitX?:number, title?:string, product?: string, metrics: Measures, photos: (File | undefined)[], style?: number, undertone?: 'warm'|'cool', answers?: number[], forecast?: Forecast, city: string,
   source: 'file' | 'url', garment?: File, url: string, size: number, material: number, weight: number,
   brand: string, origin: number, color: string, occasion: number, pose: number
 }

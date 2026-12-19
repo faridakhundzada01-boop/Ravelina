@@ -93,17 +93,20 @@ class ProductPage(HTMLParser):
             if isinstance(item, list):
                 nodes.extend(item)
             elif isinstance(item, dict):
-                if item.get("@type") == "Product":
+                types = item.get("@type", [])
+                if isinstance(types, str):
+                    types = [types]
+                if isinstance(types, list) and any(t in ("Product", "https://schema.org/Product") for t in types):
                     for key in ("image", "name", "brand", "material", "size", "color"):
                         value = item.get(key)
                         if isinstance(value, list) and value:
                             value = value[0]
                         if isinstance(value, dict):
-                            value = value.get("url" if key == "image" else "name")
+                            value = (value.get("contentUrl") or value.get("url")) if key == "image" else value.get("name")
                         if isinstance(value, str):
                             self.meta[key] = value
                     return
-                nodes.append(item.get("@graph"))
+                nodes.extend((item.get("@graph"), item.get("mainEntity"), item.get("hasVariant")))
 
 
 def thumbnail(data, mime):
@@ -131,7 +134,7 @@ async def product(link: ProductLink):
                         "og:title" if key == "name" else "og:" + key)
                     if value:
                         result[key] = value.strip()[:160]
-                src = meta.get("image") or meta.get("og:image") or meta.get("twitter:image")
+                src = meta.get("image") or meta.get("og:image:secure_url") or meta.get("og:image") or meta.get("twitter:image")
                 if not src:
                     raise ValueError()
                 _, mime, data = await fetch(urljoin(page, src))

@@ -55,9 +55,10 @@ export function hair(surface:Surface,look:Look,seat:number,sway:number) {
     const drop=Math.max(0,t-1)
     const curl=sin(8*a+drop*5)*.45*drop
     const loose=drop*drop
-    const radius=sin(phi)*(1+.12*drop)+layer+.007*cos(17*a+t*4)
+    const sweep=sin(phi)*Math.max(0,forward)*sin(2*a+.35)
+    const radius=sin(phi)*(1+.12*drop)+layer+.007*cos(17*a+t*4)+sweep*(short?.045:.065)
     return [sin(a)*radius*(male?8.66:9.25)+curl+loose*sway*(.45+length*.04),
-      seat+tilt+10.8-12.5*cos(phi)+drop*(length+.7*sin(7*a)),
+      seat+tilt+10.8-12.5*cos(phi)-Math.abs(sweep)*(short?.65:1.05)+drop*(length+.7*sin(7*a)),
       z+cos(a)*radius*11.9-drop*6+curl+loose*sway*.6]
   }
   const cap=Array.from({length:23},(_,i)=>Array.from({length:80},(_,j)=>point(j*PI/40,(i+.01)/22.01,0)))

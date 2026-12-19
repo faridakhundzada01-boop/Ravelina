@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { palette, sizes, type Controls, type Look } from './model'
+import { ImportFallback } from './ImportFallback'
 import { textile } from './mapping'
 
 type Metadata = {name?:string, material?:string, color?:string, size?:string, brand?:string, image?:string}
@@ -25,6 +26,7 @@ function infer(link: string, data: Metadata = {}) {
 
 export function Product({look,set,t}: Controls) {
   const [status, report] = useState<'busy'|'partial'|'error'|'ok'>()
+  const [fallback,open]=useState(false)
   const current = useRef<AbortController | null>(null)
   useEffect(()=>()=>current.current?.abort(),[])
   async function apply() {
@@ -44,24 +46,26 @@ export function Product({look,set,t}: Controls) {
         image.close()
       }
       if (controller.signal.aborted) return
-      set({...patch,product:data.image})
+      set({...patch,product:data.image,title:data.name})
+      open(!data.image)
       report(data.image?'ok':'partial')
     } catch {
-      if (!controller.signal.aborted) report('error')
+      if (!controller.signal.aborted) {set(infer(look.url));report('error');open(true)}
     }
   }
-  return <form className="product" aria-busy={status==='busy'} onSubmit={e=>{e.preventDefault();apply()}}>
+  return <><form className="product" aria-busy={status==='busy'} onSubmit={e=>{e.preventDefault();apply()}}>
     <label className="entry">{t('Məhsul linki','Product URL')}
       <input type="url" name="product" autoComplete="off" placeholder="https://…" value={look.url} maxLength={2048}
         pattern="https://.+" required onChange={e=>{
           current.current?.abort()
           report(undefined)
-          set({url:e.target.value,product:undefined,texture:undefined,color:palette[0]})
+          set({url:e.target.value,product:undefined,title:undefined,texture:undefined,color:palette[0]})
         }} onBlur={e=>{ if(e.target.validity.valid && !look.product) set(infer(look.url)) }} />
       <small>{t('HTTPS linki daxil edin','Enter an HTTPS link')}</small>
     </label>
     <button disabled={status==='busy'}>{status==='busy' ? t('Oxunur…','Loading…') : t('Sına','Try on')}</button>
     <div className="product-status" role="status">
+      {look.title && <strong>{look.title}</strong>}
       {look.product && <img src={look.product} alt={t('Məhsul','Product')} />}
       <small>{status==='error' ? t('Link açılmadı. Şəkil yüklə və ya aşağıda əl ilə seç.',
         'Could not open this link. Upload an image or set details below.') :
@@ -69,5 +73,5 @@ export function Product({look,set,t}: Controls) {
         look.product ? t('Naxış tətbiq edildi.','Print applied.') :
         t('Açıq məhsul və ya şəkil linkini daxil et.','Use a public product or image link.')}</small>
     </div>
-  </form>
+  </form>{fallback && <ImportFallback look={look} set={set} t={t} close={()=>open(false)}/>}</>
 }

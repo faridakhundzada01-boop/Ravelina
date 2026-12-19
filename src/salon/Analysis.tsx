@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import '../local.js'
+import {useFilePreview} from './useFilePreview'
+import { PhotoFit } from './PhotoFit'
 import { OccasionField } from './OccasionField'
 import { Choice } from './Fields'
 import { occasionFor } from './occasion'
@@ -64,22 +66,18 @@ export function Analysis({look,set,t,next}: View) {
   const harmony = remote?.key === key ? remote.value : window.FarelinaLocal.score(request).color_harmony
   const {notes,score,sample,pairing,accents,size} = review(look,t,harmony,remote?.key===key ? remote.fit : undefined,
     remote?.key===key && look.style!==undefined ? remote.style : undefined)
-  const [upload,url] = useState('')
-  useEffect(()=>{
-    if (!look.garment || look.source!=='file') return
-    const src=URL.createObjectURL(look.garment)
-    url(src)
-    return ()=> URL.revokeObjectURL(src)
-  },[look.garment,look.source])
+  const [showFit,toggleFit]=useState(false)
+  const upload=useFilePreview(look.garment)
   const photo=look.source==='url' ? look.product : upload
   return <div className="spread report">
     <section className="score-sheet dark">
       <div className="kicker">{t('Stil hesabatı','Style report')}</div>
       <h1><em>{t('Təhlil','Analysis')}</em></h1>
+      {look.texture && <details className="fit-report" onToggle={e=>toggleFit(e.currentTarget.open)}><summary>{t('Sınaq görünüşü','View fitting')}</summary>{showFit && <PhotoFit look={look} set={set} t={t}/>}</details>}
       <Dial score={score} label={t('Uyğunluq','Match')} />
       <div className="look-index">
         {photo ? <img src={photo} alt={t('Seçilmiş geyim','Selected garment')} /> : <i style={{background:look.color}} />}
-        <div><strong>{[look.brand.trim(),fabrics[look.material],size].filter(Boolean).join(' · ')}</strong>
+        <div><strong>{[look.title,look.brand.trim(),fabrics[look.material],size].filter(Boolean).join(' · ')}</strong>
           <p>{[look.gender==='male'?t('Kişi','Male'):t('Qadın','Female'),look.style!==undefined ? terms(t).styles[look.style] : '', poses[look.pose],weights[look.weight],origin[look.origin],look.source==='url' && look.url ? t('Məhsul linki','Product link') : ''].filter(Boolean).join(' · ')}</p>
         </div>
       </div>

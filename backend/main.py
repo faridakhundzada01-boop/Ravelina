@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
 
-from backend.config import cors_origins
+from backend.config import cors_origins, env
 from backend.models import (Country, Gender, Language, Occasion, Weather, ScoreRequest,
                             ScoreResult, StyleContext, TryOnResult)
 from backend.services.avatar import router as avatar_router
@@ -120,6 +120,12 @@ async def three_d(image: UploadFile = File(...)):
         await image.close()
 
 
+@app.get("/api/tryon/provider")
+def tryon_status():
+    return {"available": bool(env("TRYON_PROVIDER", "local") == "http" and
+                              env("TRYON_API_URL") and env("TRYON_API_KEY"))}
+
+
 @app.post("/api/tryon", response_model=TryOnResult)
 async def tryon(
     body: UploadFile = File(...), clothing: UploadFile = File(...),
@@ -127,7 +133,7 @@ async def tryon(
     occasion: Occasion = Form("casual"), weather: Weather = Form("mild"),
     age: int = Form(25, ge=1, le=120),
     reference_color: str = Form("#d6c3ad"),
-    garment_type: str = Form("top"),
+    garment_type: str = Form("top"), external_consent: bool = Form(False),
 ):
     try:
         body_bytes = await read_image(body)
@@ -141,6 +147,8 @@ async def tryon(
         result = score_style(request)
         try:
             provider = get_tryon_provider()
+            if provider.name == "http" and not external_consent:
+                raise HTTPException(422, "Consent required for external fitting")
             preview = await provider.preview(body_bytes, clothing_bytes, context)
         except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
             raise HTTPException(502, "Try-on provider unavailable") from exc
