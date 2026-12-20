@@ -2,7 +2,9 @@
 
 Virtual styling studio for Azerbaijan and Turkey. React/Vite provides the studio and insights views. FastAPI exposes try-on, scoring, recommendations and a 3D provider adapter.
 
-## Offline HTML preview
+## Browser demo and offline HTML
+
+[Open the Ravelina demo](https://faridakhundzada01-boop.github.io/Ravelina/) on a phone or desktop. This is a browser-only preview.
 
 [Download Ravelina-static.html](docs/Ravelina-static.html) using GitHub's **Download raw file** button, then open it in your browser. The HTML includes its images, fonts and scripts. Account sign-in, live weather and product-link imports require the server.
 
