@@ -1,3 +1,4 @@
+import { fitting } from './fit'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Look } from './model'
@@ -65,7 +66,16 @@ export async function mount(canvas: HTMLCanvasElement, asset: Blob) {
   })
   let source: Look['texture']
   return {
-    draw(angle:number, zoom:number, fit:boolean, {texture,color,size,cut}:Look) {
+    hit(x:number,y:number) {
+      const ray=new THREE.Raycaster()
+      ray.setFromCamera(new THREE.Vector2(2*x-1,1-2*y),camera)
+      const p=ray.intersectObject(body,true)[0]?.point
+      if(!p)return 0
+      const h=.5-p.y
+      return h<.135?1:h<.17||Math.abs(p.x)>.115&&h>.43&&h<.62?5:h<.41?2:h<.91?3:4
+    },
+    draw(angle:number, zoom:number, fit:boolean, look:Look) {
+      const {texture,color,cut}=look
       if (texture!==source) {
         uniforms.clothMap.value?.dispose()
         const map = texture ? new THREE.DataTexture(new Uint8Array(texture.data.buffer),texture.size,texture.size) : null
@@ -83,7 +93,7 @@ export async function mount(canvas: HTMLCanvasElement, asset: Blob) {
       uniforms.fit.value=fit
       uniforms.cloth.value.set(color)
       uniforms.cut.value=cut
-      uniforms.ease.value=1+(size-2)*.036
+      uniforms.ease.value=1+fitting(look).slack*.05
       const a=angle*Math.PI/180
       camera.position.set(-2*Math.sin(a),0,2*Math.cos(a))
       camera.lookAt(0,0,0)

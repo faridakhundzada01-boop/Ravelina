@@ -4,6 +4,7 @@ import io
 import ipaddress
 import json
 import socket
+import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
@@ -67,21 +68,65 @@ class ProductPage(HTMLParser):
     def __init__(self):
         super().__init__()
         self.meta = {}
+        self.photos, self.rows, self.chart = [], [], {}
+        self.cell = None
+        self.title = False
         self.linked = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "title":
+            self.title = True
+        if tag == "table":
+            self.rows = []
+        if tag == "tr" and len(self.rows) < 64:
+            self.rows.append([])
+        if tag in ("td", "th") and self.rows:
+            self.cell = ""
+        if tag == "img" and len(self.photos) < 8:
+            src = a.get("data-src") or a.get("src")
+            if src and re.search("product|gallery|garment", str(attrs), re.I):
+                self.photos.append(src)
         if tag == "meta" and a.get("content"):
             key = a.get("property") or a.get("name") or a.get("itemprop") or ""
             self.meta.setdefault(key.lower(), a["content"])
+            if key.lower() in ("og:image", "twitter:image", "image"):
+                self.photos.append(a["content"])
         if tag == "script":
             self.linked = a.get("type") == "application/ld+json"
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self.title = False
+        if tag in ("td", "th") and self.rows and self.cell is not None:
+            self.rows[-1].append(self.cell.strip())
+            self.cell = None
+        if tag == "table" and self.rows:
+            for row in self.rows[1:]:
+                if row:
+                    self.add_size(row[0], dict(zip(self.rows[0], row)))
         if tag == "script":
             self.linked = False
 
+    def add_size(self, size, row):
+        size = str(size).strip().upper()
+        if size not in ("XS", "S", "M", "L", "XL", "XXL") or not isinstance(row, dict):
+            return
+        for heading, value in row.items():
+            key = str(heading).lower().split(" (")[0].removesuffix(" cm").strip()
+            key = {"bust": "chest", "hip": "hips", "shoulder": "shoulders", "shoulder width": "shoulders"}.get(key, key)
+            if key in ("chest", "waist", "hips", "shoulders", "height"):
+                number = str(value).lower().removesuffix("cm").strip()
+                if re.fullmatch(r"[0-9]{1,3}(?:[.,][0-9]+)?", number):
+                    n = float(number.replace(",", "."))
+                    if 0 < n <= 400:
+                        self.chart.setdefault(size, {})[key] = n
+
     def handle_data(self, data):
+        if self.cell is not None:
+            self.cell += data[:100]
+        if self.title:
+            self.meta.setdefault("title", data)
         if not self.linked:
             return
         try:
@@ -97,6 +142,18 @@ class ProductPage(HTMLParser):
                 if isinstance(types, str):
                     types = [types]
                 if isinstance(types, list) and any(t in ("Product", "https://schema.org/Product") for t in types):
+                    chart = item.get("sizeChart")
+                    if isinstance(chart, dict):
+                        for size, row in chart.items():
+                            self.add_size(size, row)
+                    if isinstance(chart, list):
+                        for row in chart:
+                            if isinstance(row, dict):
+                                self.add_size(row.get("size"), row)
+                    images = item.get("image")
+                    if isinstance(images, list):
+                        for entry in images[:8]:
+                            self.photos.append(entry.get("contentUrl") or entry.get("url") if isinstance(entry, dict) else entry)
                     for key in ("image", "name", "brand", "material", "size", "color"):
                         value = item.get(key)
                         if isinstance(value, list) and value:
@@ -107,6 +164,28 @@ class ProductPage(HTMLParser):
                             self.meta[key] = value
                     return
                 nodes.extend((item.get("@graph"), item.get("mainEntity"), item.get("hasVariant")))
+
+
+async def rendered_metadata(parser, data):
+    # Optional Chromium pass for inline hydration. No page-controlled network requests.
+    try:
+        from playwright.async_api import async_playwright
+        async with asyncio.timeout(3), async_playwright() as playwright:
+            browser = await playwright.chromium.launch(chromium_sandbox=True)
+            try:
+                page = await browser.new_page(service_workers="block", accept_downloads=False)
+                await page.route("**/*", lambda route: route.abort())
+                await page.route_web_socket("**/*", lambda ws: ws.close())
+                policy = '''<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">'''
+                await page.set_content(policy + data.decode("utf8", "replace"))
+                await page.wait_for_timeout(200)
+                html = await page.content()
+                if len(html) <= 1500000:
+                    await run_in_threadpool(parser.feed, html)
+            finally:
+                await browser.close()
+    except Exception:
+        pass  # Missing browser or blocked scripts leave static metadata intact.
 
 
 def thumbnail(data, mime):
@@ -128,16 +207,36 @@ async def product(link: ProductLink):
             if mime == "text/html":
                 parser = ProductPage()
                 await run_in_threadpool(parser.feed, data.decode("utf8", "replace"))
+                if b"<script" in data.lower() and not parser.photos and not parser.meta.get("image"):
+                    await rendered_metadata(parser, data)
                 meta = parser.meta
+                if parser.chart:
+                    result["chart"] = parser.chart
+                if meta.get("title"):
+                    result["name"] = meta["title"].strip()[:160]
                 for key in ("name", "brand", "material", "size", "color"):
                     value = meta.get(key) or meta.get("product:" + key) or meta.get(
                         "og:title" if key == "name" else "og:" + key)
                     if value:
                         result[key] = value.strip()[:160]
                 src = meta.get("image") or meta.get("og:image:secure_url") or meta.get("og:image") or meta.get("twitter:image")
-                if not src:
+                links = dict.fromkeys(urljoin(page, s) for s in [src, *parser.photos] if isinstance(s, str) and s)
+                gallery = []
+                for link_url in list(links)[:5]:
+                    try:
+                        async with asyncio.timeout(3):
+                            _, kind, photo = await fetch(link_url)
+                            gallery.append(await run_in_threadpool(thumbnail, photo, kind))
+                            result["image"] = gallery[0]
+                            if len(gallery) > 1:
+                                result["gallery"] = gallery
+                            if len(gallery) == 3:
+                                break
+                    except (OSError, ValueError, httpcore.NetworkError, httpcore.ProtocolError, httpx.InvalidURL):
+                        continue
+                if not result:
                     raise ValueError()
-                _, mime, data = await fetch(urljoin(page, src))
+                return result
             result["image"] = await run_in_threadpool(thumbnail, data, mime)
     except (ValueError, OSError, httpx.InvalidURL, httpcore.NetworkError, httpcore.ProtocolError,
             httpcore.TimeoutException, Image.DecompressionBombError, SyntaxError, AssertionError):

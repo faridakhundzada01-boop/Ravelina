@@ -44,21 +44,21 @@ export function eyes(surface:Surface,male:boolean,seat:number) {
 // An ellipsoidal crown with a swept hairline and overlapping tapered locks.
 export function hair(surface:Surface,look:Look,seat:number,sway:number) {
   const style=styleOf(look), base=rgb(colors[colorOf(look)])
-  const male=look.gender==='male', short=style===0
+  const male=look.gender==='male', short=style===0||style===5
   const z=male?5.9:5.3
-  const length=[0,9,23,37][style]
+  const length=[0,9,23,37,17,0,7][style]
   const tilt=male?-.52:0
   function point(a:number,t:number,layer:number):Point {
     const forward=cos(a)
     const line=1.7-.63*forward-.045*Math.max(0,forward)+.08*sin(3*a)
     const phi=Math.min(1,t)*line
     const drop=Math.max(0,t-1)
-    const curl=sin(8*a+drop*5)*.45*drop
+    const curl=sin(8*a+drop*(style===6?17:5))*(style===4?1.6:.45)*drop
     const loose=drop*drop
     const sweep=sin(phi)*Math.max(0,forward)*sin(2*a+.35)
-    const radius=sin(phi)*(1+.12*drop)+layer+.007*cos(17*a+t*4)+sweep*(short?.045:.065)
+    const radius=(style===6?.14+.05*sin(a*18+t*15):0)+sin(phi)*(1+.12*drop)+layer+.007*cos(17*a+t*4)+sweep*(short?.045:.065)
     return [sin(a)*radius*(male?8.66:9.25)+curl+loose*sway*(.45+length*.04),
-      seat+tilt+10.8-12.5*cos(phi)-Math.abs(sweep)*(short?.65:1.05)+drop*(length+.7*sin(7*a)),
+      seat+tilt+10.8-(style===5?3*Math.max(0,forward)*sin(phi):0)-12.5*cos(phi)-Math.abs(sweep)*(short?.65:1.05)+drop*(length+.7*sin(7*a)),
       z+cos(a)*radius*11.9-drop*6+curl+loose*sway*.6]
   }
   const cap=Array.from({length:23},(_,i)=>Array.from({length:80},(_,j)=>point(j*PI/40,(i+.01)/22.01,0)))

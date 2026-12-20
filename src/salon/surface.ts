@@ -13,6 +13,8 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
   const {width, height} = canvas
   const frame = ctx.createImageData(width, height)
   const pixels = frame.data
+  const zones=new Uint8Array(width*height)
+  let slot=0
   const depths = new Float32Array(width * height).fill(-Infinity)
   const scale = height * zoom / 196
   const c = cos(yaw), s = sin(yaw)
@@ -49,6 +51,10 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
         const lit = w*a[3]+u*b[3]+v*d[3], shine = w*a[4]+u*b[4]+v*d[4]
         const rgb=shade ? shade(w*a[5]+u*b[5]+v*d[5],w*a[6]+u*b[6]+v*d[6],w*a[7]+u*b[7]+v*d[7],
           w*a[8]+u*b[8]+v*d[8],w*a[9]+u*b[9]+v*d[9]) : color
+        if(shade) {
+          const h=w*a[6]+u*b[6]+v*d[6], arm=w*a[9]+u*b[9]+v*d[9]
+          zones[pos]=h<23?1:h<29||arm>.45&&h>78?5:arm>.45||h<72?2:h<164?3:4
+        } else zones[pos]=slot
         pixels[pos*4] = rgb[0]*lit+shine
         pixels[pos*4+1] = rgb[1]*lit+shine*.95
         pixels[pos*4+2] = rgb[2]*lit+shine*.84
@@ -93,5 +99,6 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
       }
     })
   }
-  return {surface, human, project, paint: () => ctx.putImageData(frame,0,0)}
+  return {surface, human, project, tag:(id:number)=>{slot=id},
+    hit:(x:number,y:number)=>zones[Math.floor(y*height)*width+Math.floor(x*width)], paint: () => ctx.putImageData(frame,0,0)}
 }

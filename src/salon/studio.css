@@ -1,5 +1,13 @@
-.import-fallback {width:min(92vw,27rem);max-height:90svh;overflow:auto;padding:1.5rem;background:var(--linen);color:var(--ink);border:1px solid var(--rule)}
+.import-fallback {overflow:auto;background:var(--linen);color:var(--ink);border:1px solid var(--rule)}
 .import-fallback::backdrop {background:#17110ec9}
+.import-fallback { margin:auto 0 auto auto; height:100svh; max-height:100svh; padding:var(--trim); width:min(100vw,36rem) }
+.garment-views,.chart fieldset {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space,.5rem)}
+.chart fieldset {grid-template-columns:repeat(6,minmax(0,1fr));padding-block:var(--space,.5rem);min-width:0}
+.chart input {display:block;width:100%;min-width:0;background:var(--paper,var(--linen));border:1px solid var(--rule);padding:.4em .1em;appearance:textfield}
+.chart input::-webkit-inner-spin-button {appearance:none}
+.fit-delta {grid-column:1/-1;border-block:1px solid var(--rule);padding-block:var(--space,.5rem);font-size:var(--fine)}
+.fit-delta small {display:block}
+.fit-delta span {display:inline-block;margin-right:var(--space,.5rem)}
 .import-fallback p {margin:.8rem 0}
 .import-fallback .file-slot {height:4rem;margin-bottom:.75rem}
 .import-fallback button {min-height:2.75rem}
@@ -28,6 +36,10 @@
   position: absolute; height: calc(100% - var(--base) - 1.2rem); width: min(100%, 74vh); left: 50%; top: 1.35rem;
   transform: translateX(-50%); object-fit: contain; cursor: grab; touch-action: pan-y;
 }
+.slot-picker {position:absolute;z-index:3;width:min(10rem,90%);background:var(--linen);color:var(--ink);padding:1em;font-size:var(--fine);border:1px solid var(--rule)}
+.slot-picker .entry {display:grid;margin-block:.4em}
+.slot-picker select {width:100%;min-height:2.5rem}
+.stage .slot-close {float:right;position:relative;z-index:1;font-size:1.4rem;padding-inline:.5em}
 .stage canvas:active { cursor: grabbing; }
 .stage canvas:focus-visible { outline: 1px solid var(--gold); outline-offset: -3px; }
 .stage-meter { position: absolute; top: 29%; left: var(--trim); bottom: 24%; width: 1.2rem; color: var(--gold); }
@@ -59,7 +71,7 @@
 .source { display: flex; border-bottom: 1px solid var(--rule); margin-bottom: 1.35rem; }
 .garment-panel .source button { flex: 1; font-size: .86rem; display: flex; gap: .5rem; justify-content: center; align-items: center; padding: .85rem 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .garment-panel .source [aria-pressed=true] { color: var(--oxblood); border-color: currentColor; font-weight: 680; }
-.garment-panel .file-slot, .product { height: clamp(8rem,16vh,12rem); }
+.garment-panel > .file-slot, .product { height: clamp(8rem,16vh,12rem); }
 .garment-panel .file-slot label { gap: 6%; }
 .pattern { width: 22%; height: 78%; color: var(--accent); }
 .garment-panel .file-slot strong { display: block; font: 600 clamp(1.1rem,1.5vw,1.6rem) var(--display); letter-spacing: -.025em; margin-bottom: .42rem; }
@@ -95,6 +107,7 @@
   .hues input { transform: scale(1.25); }
 }
 
+.garment-panel .intake-link {display:block;color:var(--oxblood);font-weight:650;padding-block:.8em}
 .garment-panel .see-fitting { display: none; }
 @media (max-width: 56rem) {
   .garment-panel .see-fitting { display: block; color: var(--oxblood); font-weight: 650; padding-block: .8rem; margin-bottom: .5rem; }

@@ -14,7 +14,9 @@ export type Measures = Partial<Record<typeof metrics[number][0], string>>
 export const sizes = ['XS','S','M','L','XL','XXL']
 export const palette = ['#fbf8ef', '#7d2338', '#2d2826', '#b99b75', '#384559', '#77785b']
 export const terms = (t: Translate) => ({
-  styles: [t('Klassik','Tailored'), t('Minimalist','Minimalist'), t('Romantik','Romantic'), t('Avanqard','Avant-garde'), t('Küçə stili','Streetwear')],
+  styles: [t('Klassik','Tailored'), t('Minimalist','Minimalist'), t('Romantik','Romantic'), t('Avanqard','Avant-garde'), t('Küçə stili','Streetwear'),
+    t('Sakit lüks','Quiet Luxury'),t('Ənənəvi zəriflik','Old Money'),t('Bohem','Bohemian'),
+    t('İdman qəşəngliyi','Sport-Luxe'),t('Rahat klassika','Smart Casual'),t('Retro','Vintage/Retro')],
   cuts: [t('Mayka','Tank'), t('Futbolka','T-shirt'), t('Uzunqol','Long sleeve')],
   poses: [t('Ayaq üstə','Standing'), t('Oturulu','Seated'), t('Yeriyiş','Walking'), t('Dönüş','Turn')],
   fabrics: [t('Pambıq','Cotton'), t('İpək','Silk'), t('Yun','Wool'), t('Kətan','Linen'), t('Sintetik','Synthetic')],
@@ -24,9 +26,13 @@ export const terms = (t: Translate) => ({
     t('Toy','Wedding'),t('Məktəb','School'),t('Universitet','University'),t('Səyahət','Travel'),t('Digər','Others')],
   colors: [t('Fil sümüyü','Ivory'), t('Bordo','Burgundy'), t('Kömür','Charcoal'), t('Qum','Sand'), t('Lacivərd','Navy'), t('Zeytun','Olive')],
 })
+export const dimensions = ['chest','waist','hips','shoulders','height'] as const
+export type Chart = Record<string,Partial<Record<typeof dimensions[number],number>>>
 export type Look = {
+  chart?: Chart, fit?: number, views?: {file:File,texture:Texture}[], gallery?: string[], fabric?: string,
+  lower?:number, footwear?:number, accessory?:number, headwear?:number, upper?:number,
   hair?: number, hairColor?: number, context?: string, conditions?: number,
-  inactive?: Pick<Look,'texture'|'garment'|'product'|'color'|'cut'|'size'|'material'|'weight'|'brand'|'origin'|'title'>,
+  inactive?: Pick<Look,'texture'|'garment'|'product'|'color'|'cut'|'size'|'material'|'weight'|'brand'|'origin'|'title'|'views'|'gallery'|'chart'|'fit'|'fabric'>,
   gender: 'male' | 'female', avatar: (ViewSample | null)[], cut: number, texture?: Texture,
   placement?:number, fitWidth?:number, fitX?:number, title?:string, product?: string, metrics: Measures, photos: (File | undefined)[], style?: number, undertone?: 'warm'|'cool', answers?: number[], forecast?: Forecast, city: string,
   source: 'file' | 'url', garment?: File, url: string, size: number, material: number, weight: number,

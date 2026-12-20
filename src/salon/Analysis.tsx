@@ -49,7 +49,7 @@ export function Analysis({look,set,t,next}: View) {
   const {width,depth}=shape(look.avatar)
   const f=look.forecast
   const request = {garment_color:look.color||palette[0],reference_color:reference(look.style,look.undertone),
-    language:t('az','en'),gender:look.gender,measurements,age,size:sizes[look.size],style:look.style, undertone:look.undertone,
+    language:t('az','en'),gender:look.gender,chart:look.chart?.[sizes[look.size]],fit:look.fit,measurements,age:Math.round(age??30),size:sizes[look.size],style:look.style, undertone:look.undertone,
     avatar_width:width,avatar_depth:depth, material:look.material,thickness:look.weight,
     occasion:occasionFor(look).code,garment_type:'top',
     weather:!f ? ['mild','cold','hot','rainy','mild'][look.conditions??0] :

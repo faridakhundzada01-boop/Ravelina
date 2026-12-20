@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { palette, sizes, type Controls, type Look } from './model'
-import { ImportFallback } from './ImportFallback'
 import { textile } from './mapping'
 
-type Metadata = {name?:string, material?:string, color?:string, size?:string, brand?:string, image?:string}
+type Metadata = {gallery?:string[],chart?:Look["chart"],name?:string, material?:string, color?:string, size?:string, brand?:string, image?:string}
 
 function infer(link: string, data: Metadata = {}) {
   let path
@@ -24,9 +23,8 @@ function infer(link: string, data: Metadata = {}) {
   return patch
 }
 
-export function Product({look,set,t}: Controls) {
+export function Product({look,set,t,open}: Controls & {open:(show:boolean)=>void}) {
   const [status, report] = useState<'busy'|'partial'|'error'|'ok'>()
-  const [fallback,open]=useState(false)
   const current = useRef<AbortController | null>(null)
   useEffect(()=>()=>current.current?.abort(),[])
   async function apply() {
@@ -46,7 +44,7 @@ export function Product({look,set,t}: Controls) {
         image.close()
       }
       if (controller.signal.aborted) return
-      set({...patch,product:data.image,title:data.name})
+      set({...patch,product:data.image,title:data.name,gallery:data.gallery,chart:data.chart,fabric:data.material})
       open(!data.image)
       report(data.image?'ok':'partial')
     } catch {
@@ -59,7 +57,7 @@ export function Product({look,set,t}: Controls) {
         pattern="https://.+" required onChange={e=>{
           current.current?.abort()
           report(undefined)
-          set({url:e.target.value,product:undefined,title:undefined,texture:undefined,color:palette[0]})
+          set({url:e.target.value,views:undefined,chart:undefined,gallery:undefined,fabric:undefined,product:undefined,title:undefined,texture:undefined,color:palette[0]})
         }} onBlur={e=>{ if(e.target.validity.valid && !look.product) set(infer(look.url)) }} />
       <small>{t('HTTPS linki daxil edin','Enter an HTTPS link')}</small>
     </label>
@@ -72,6 +70,10 @@ export function Product({look,set,t}: Controls) {
         status==='partial' ? t('Yalnız məlumat tapıldı. Naxış üçün şəkil yüklə.','Details only. Upload an image for the print.') :
         look.product ? t('Naxış tətbiq edildi.','Print applied.') :
         t('Açıq məhsul və ya şəkil linkini daxil et.','Use a public product or image link.')}</small>
+      {look.gallery?.map((src,i)=><button type="button" key={i} onClick={e=>{
+        const img=e.currentTarget.querySelector('img')!
+        createImageBitmap(img).then(bitmap=>{if(!current.current?.signal.aborted)set({product:src,...textile(bitmap)});bitmap.close()})
+      }}><img src={src} alt={t('Görünüş','View')+' '+(i+1)}/></button>)}
     </div>
-  </form>{fallback && <ImportFallback look={look} set={set} t={t} close={()=>open(false)}/>}</>
+  </form></>
 }

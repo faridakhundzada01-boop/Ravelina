@@ -34,12 +34,23 @@ class StyleContext(BaseModel):
     age: int = Field(default=25, strict=True, ge=1, le=120)
 
 
+class GarmentRow(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    chest: float | None = Field(None, gt=0, le=400)
+    waist: float | None = Field(None, gt=0, le=400)
+    hips: float | None = Field(None, gt=0, le=400)
+    shoulders: float | None = Field(None, gt=0, le=400)
+    height: float | None = Field(None, gt=0, le=400)
+
+
 class ScoreRequest(StyleContext):
     measurements: Measurements = Field(default_factory=Measurements)
     size: Literal["XS", "S", "M", "L", "XL", "XXL"] = "M"
     avatar_width: float = Field(1, ge=.85, le=1.15)
     avatar_depth: float = Field(1, ge=.85, le=1.15)
-    style: int | None = Field(None, ge=0, le=4)
+    style: int | None = Field(None, ge=0, le=10)
+    chart: GarmentRow | None = None
+    fit: int = Field(1, ge=0, le=2)
     undertone: Literal["warm", "cool"] | None = None
     material: int = Field(0, ge=0, le=4)
     thickness: int = Field(1, ge=0, le=2)

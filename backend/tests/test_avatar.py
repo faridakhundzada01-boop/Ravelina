@@ -107,4 +107,4 @@ class ReconstructionTests(unittest.TestCase):
         def score(style):
             return self.client.post("/api/score", json={"style": style, "material": 4, "undertone": "cool"})
         self.assertGreater(score(4).json()["style_score"], score(1).json()["style_score"])
-        self.assertEqual(score(5).status_code, 422)
+        self.assertEqual(score(11).status_code, 422)

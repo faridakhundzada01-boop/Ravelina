@@ -4,11 +4,13 @@ import { FabricCrop } from './FabricCrop'
 import { Provider } from './Provider'
 import { textile } from './mapping'
 import { Body } from './Body'
+import { ImportFallback } from './ImportFallback'
+import { fitting } from './fit'
 import { Product } from './Product'
 import { Choice, Upload } from './Fields'
 import { Stage } from './Stage'
 import { OccasionField } from './OccasionField'
-import { palette, sizes, terms, type View } from './model'
+import { palette, sizes, terms, valid, type View } from './model'
 import './studio.css'
 
 function Pattern() {
@@ -24,6 +26,23 @@ export function Studio(props: View) {
   const {look,set,t,next} = props
   const {fabrics,weights,origin,colors,cuts} = terms(t)
   const [photo,view]=useState(false)
+  const [exportError,fail]=useState(false)
+  async function download(){
+    const {age,...measurements}=valid(look.metrics)
+    const form=new FormData()
+    form.set('profile',JSON.stringify({gender:look.gender,age:Math.round(age??30),measurements}))
+    fail(false)
+    try {
+      const response=await fetch('/api/three-d',{method:'POST',body:form})
+      if(!response.ok||!response.headers.get('content-type')?.includes('gltf'))throw Error()
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(await response.blob())
+      a.download='Ravelina.glb';a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+    } catch {fail(true)}
+  }
+  const [drawer,open]=useState(false)
+  const fit=fitting(look)
   const file = look.source === 'file'
   return <div className="spread studio-book">
     {photo ? <section className="stage dark photo-stage"><h1>{t('Foto sınaq','Photo fitting')}</h1><PhotoFit {...props}/></section> : <Stage {...props} />}
@@ -34,15 +53,17 @@ export function Studio(props: View) {
         {look.undertone && ' · '+(look.undertone==='warm'?t('İsti neytrallar','Warm neutrals'):t('Soyuq neytrallar','Cool neutrals'))}</p>}
       <div className="body-switch">{[t('3D Studiya','3D Studio'),t('Foto sınaq','Photo fitting')].map((name,i)=><button key={i} aria-pressed={photo===!!i} onClick={()=>view(!!i)}>{name}</button>)}</div>
       <Body {...props} compact />
+      <button className="intake-link" onClick={download}>{t('Ölçülərdən yerli model','Local model from measurements')} · GLB ↓</button>
+      {exportError && <small role="alert">{t('Model yüklənmədi','Model download unavailable')}</small>}
       <Provider {...props} compact />
       <OccasionField {...props} />
       <div className="source">
         {[t('Şəkil yüklə','Upload image'),t('Məhsul linki','Product URL')].map((label,i) =>
           <button key={i} aria-pressed={file === !i} onClick={() => {
             if (file === !i) return
-            const {texture,garment,product,color,cut,size,material,weight,brand,origin,title}=look
-            const inactive = garment || product ? {texture,garment,product,color,cut,size,material,weight,brand,origin,title} : undefined
-            set({source:i ? 'url' : 'file', garment:undefined, product:undefined,title:undefined, texture:undefined, color:palette[0],
+            const {texture,garment,product,color,cut,size,material,weight,brand,origin,title,views,gallery,chart,fit,fabric}=look
+            const inactive = garment || product || views || chart ? {texture,garment,product,color,cut,size,material,weight,brand,origin,title,views,gallery,chart,fit,fabric} : undefined
+            set({source:i ? 'url' : 'file', views:undefined,gallery:undefined,chart:undefined,fit:undefined,fabric:undefined,garment:undefined, product:undefined,title:undefined, texture:undefined, color:palette[0],
               ...look.inactive, inactive})
           }}>
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -53,15 +74,23 @@ export function Studio(props: View) {
         choose={(garment,image) => set({garment,title:undefined,...(image ? textile(image) : {color:palette[0],texture:undefined})})}>
         <Pattern /><div><strong>{t('Şəkli seç və ya sürüşdür','Choose or drop an image')}</strong>
           <small>JPG, PNG, WebP · 5 MB</small></div>
-      </Upload> : <Product {...props} />}
+      </Upload> : <Product {...props} open={open} />}
+      <button className="intake-link" onClick={()=>open(true)}>{t('Şəkillər və ölçü cədvəli','Photos & size chart')} +</button>
+      {drawer && <ImportFallback {...props} close={()=>open(false)}/>}
       {look.texture && <FabricCrop {...props}/>}
       <button type="button" className="see-fitting" onClick={()=>document.querySelector<HTMLCanvasElement>('.stage canvas')?.focus()}>
         {t('Manekenə bax','See fit on mannequin')} ↑
       </button>
-      <Choice label={t('Biçim','Cut')} value={look.cut} choices={cuts} select={cut=>set({cut})}/>
+      <Choice label={t('Biçim','Cut')} value={look.cut} choices={cuts} select={cut=>set({cut,upper:undefined})}/>
       <div className="options">
         <div className="pick"><span>{t('Ölçü','Size')}</span><div className="sizes">{sizes.map((s,i) =>
           <button key={s} aria-pressed={i===look.size} onClick={() => set({size:i})}>{s}</button>)}</div></div>
+        <div className="fit-delta" role="status">
+          <strong>{[t('Dar','Tight'),t('Normal','Regular'),t('Geniş','Oversized')][fit.band]} · {fit.score}/100</strong>
+          <small>{fit.sample?t('Nümunə cədvəl','Sample chart'):t('Geyim cədvəli','Garment chart')} · {t('Sərbəstlik','Ease')} (cm)</small>
+          {fit.deltas.map(({key,cm,estimated})=><span key={key}>{t({chest:'Sinə',waist:'Bel',hips:'Omba',height:'Boy',shoulders:'Çiyin'}[key],key)} {estimated?'≈':''}{cm>0?'+':''}{cm.toFixed(1)} </span>)}
+          {!fit.deltas.length && t('Ölçüləri əlavə et','Add matching body measurements')}
+        </div>
         <div className="pick"><span>{t('Rəng','Color')}</span><div className="hues">{palette.map((c,i) =>
           <button key={c} style={{backgroundColor:c}} aria-label={colors[i]} aria-pressed={look.color===c}
             onClick={() => set({color:c})} />)}

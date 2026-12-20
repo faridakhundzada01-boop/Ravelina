@@ -237,8 +237,8 @@ def verify_salon(page, width):
     page.locator(".portraits button").first.click()
     page.locator(".quiz-footer button").click()
     steps = ("Archetype", "Silhouette", "Tops", "Neckline", "Bottoms", "Outerwear",
-             "Fabrics", "Footwear", "Accessories", "Bags", "Color palette")
-    for step, choice in zip(steps, (1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1), strict=True):
+             "Fabrics", "Footwear", "Accessories", "Bags", "Occasion", "Color palette")
+    for step, choice in zip(steps, (1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1), strict=True):
         expect(page.locator(".style-sheet p")).to_contain_text(step)
         images = page.locator(".portraits img")
         expect(images).to_have_count(2)
@@ -297,6 +297,31 @@ def verify_salon(page, width):
     expect(stage).to_have_attribute("aria-valuenow", "22")
     page.wait_for_function("""() => {const c=document.querySelector('.stage canvas')
         return c.getContext('2d').getImageData(c.width/2,c.height*.35,1,1).data[3] > 0}""")
+    box = stage.bounding_box()
+    x = box["x"] + box["width"] / 2
+    y = box["y"] + box["height"] / 2 - min(box["height"], box["width"] / .75) * .19
+    if width == 390:
+        page.touchscreen.tap(x, y)
+    else:
+        page.mouse.move(x, y)
+    expect(page.locator(".slot-picker")).to_have_attribute("aria-label", "Upper body")
+    page.keyboard.press("Escape")
+    stage.press("Enter")
+    expect(page.locator(".slot-picker")).to_be_visible()
+    page.keyboard.press("Tab")
+    page.keyboard.press("Escape")
+    expect(page.locator(".slot-picker")).to_have_count(0)
+    page.get_by_role("button", name="Photos & size chart").click()
+    for size, chest in (("S", "86"), ("L", "116")):
+        page.get_by_label(size + " Chest", exact=True).fill(chest)
+    page.get_by_role("button", name="Continue").click()
+    page.locator(".sizes button").nth(1).click()
+    expect(page.locator(".fit-delta")).to_contain_text("Tight")
+    small = stage.screenshot()
+    page.locator(".sizes button").nth(3).click()
+    expect(page.locator(".fit-delta")).to_contain_text("Oversized")
+    assert small != stage.screenshot()
+    page.locator(".sizes button").nth(2).click()
     male = stage.evaluate("c=>c.toDataURL()")
     page.get_by_role("button", name="Female", exact=True).click()
     page.wait_for_function("previous => document.querySelector('canvas').toDataURL() !== previous", arg=male)
@@ -323,7 +348,10 @@ def verify_salon(page, width):
     expect(page.locator(".product-status")).to_contain_text("Upload an image")
     dialog = page.get_by_role("dialog")
     expect(dialog.get_by_label("Brand")).to_have_value("Atelier")
-    dialog.locator("input[type=file]").set_input_files("public/atelier/silk.webp")
+    expect(dialog.locator("input[type=file]")).to_have_count(3)
+    dialog.get_by_label("Front", exact=True).set_input_files("public/atelier/silk.webp")
+    expect(dialog.locator(".file-slot img")).to_be_visible()
+    dialog.get_by_role("button", name="Continue").click()
     expect(dialog).to_have_count(0)
     expect(page.locator(".file-slot img")).to_be_visible()
     page.get_by_role("button", name="Product URL").click()

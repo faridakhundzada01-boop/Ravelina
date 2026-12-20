@@ -1,9 +1,10 @@
 import { useEffect,useRef,useState } from 'react'
-import type { Controls } from './model'
+import { sizes, type Controls } from './model'
 
 export function ExternalFit({look,t}:Pick<Controls,'look'|'t'>) {
   const [available,enable]=useState(false), [result,show]=useState('')
   const [busy,wait]=useState(false),[error,fail]=useState(false)
+  const [provider,label]=useState('')
   const pending=useRef<AbortController|null>(null)
   useEffect(()=>{
     const controller=new AbortController()
@@ -13,7 +14,7 @@ export function ExternalFit({look,t}:Pick<Controls,'look'|'t'>) {
   useEffect(()=>{
     show('');fail(false);wait(false)
     return ()=>pending.current?.abort()
-  },[look.photos,look.product,look.garment])
+  },[look.photos,look.product,look.garment,look.size,look.upper])
   async function render(){
     const body=look.photos[0]
     const garment=look.garment ?? (look.product && new Blob([Uint8Array.from(atob(look.product.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'}))
@@ -23,15 +24,16 @@ export function ExternalFit({look,t}:Pick<Controls,'look'|'t'>) {
     try {
       const data=new FormData()
       data.append('body',body);data.append('clothing',garment,'garment');data.append('external_consent','true')
-      data.append('gender',look.gender)
+      data.append('size',sizes[look.size]);data.append('garment_type',look.upper===2?'outerwear':'top')
       const res=await fetch('/api/tryon',{method:'POST',body:data,signal:controller.signal})
       if(!res.ok)throw Error()
-      const {preview}=await res.json()
-      if(!controller.signal.aborted)show(preview)
+      const {preview,provider}=await res.json()
+      if(!controller.signal.aborted){show(preview);label(provider)}
     } catch {if(!controller.signal.aborted)fail(true)}
     finally {if(!controller.signal.aborted)wait(false)}
   }
-  return available?<div><button disabled={busy} onClick={render}>{t('Fotoları xarici provayderə göndər və sına','Send photos to external provider for fitting')}</button>
+  return available?<div><small>{t('Xarici emal · fotolar Hugging Face (yisol, Nymbo), FASHN və ya xidmət operatoruna ötürülə bilər. Saxlama müddəti dəyişir.','External inference · photos may go to public Hugging Face Spaces (yisol, Nymbo), FASHN or the configured operator. Retention varies.')}</small>
+    {result && <small>{provider==='local-illustration'?t('Yerli illüstrasiya','Local illustration'):provider}</small>}<button disabled={busy} onClick={render}>{t('Fotoları xarici provayderə göndər və sına','Send photos to external provider for fitting')}</button>
     {busy && <small role="status">{t('Hazırlanır…','Rendering…')}</small>}
     {error && <small role="alert">{t('Xarici sınaq alınmadı. Yenidən sınayın.','External fitting failed. Try again.')}</small>}
     {result && <img style={{maxWidth:'100%'}} src={result} alt={t('Xarici sınaq nəticəsi','External fitting result')}/>}</div>:null

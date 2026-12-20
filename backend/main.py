@@ -17,7 +17,9 @@ from backend.services.products import router as product_router
 from backend.services.weather import router as weather_router
 from backend.services.images import average_hex, read_image
 from backend.services.scoring import score_style
-from backend.services.tryon_provider import get_tryon_provider
+from backend.services import pipeline
+from backend.services.morph import Profile, avatar_glb
+from starlette.concurrency import run_in_threadpool
 from backend.services.three_d_provider import get_three_d_provider
 
 
@@ -106,7 +108,15 @@ async def score(request: ScoreRequest):
 
 
 @app.post("/api/three-d")
-async def three_d(image: UploadFile = File(...)):
+async def three_d(image: UploadFile | None = File(None), profile: str | None = Form(None, max_length=1024)):
+    if profile:
+        try:
+            body = Profile.model_validate_json(profile)
+        except ValueError:
+            raise HTTPException(422, "Invalid avatar measurements") from None
+        return Response(await run_in_threadpool(avatar_glb, body), media_type="model/gltf-binary")
+    if not image:
+        raise HTTPException(422, "Provide an image or profile")
     try:
         data = await read_image(image)
         try:
@@ -122,8 +132,7 @@ async def three_d(image: UploadFile = File(...)):
 
 @app.get("/api/tryon/provider")
 def tryon_status():
-    return {"available": bool(env("TRYON_PROVIDER", "local") == "http" and
-                              env("TRYON_API_URL") and env("TRYON_API_KEY"))}
+    return {"available": bool(pipeline.chain())}
 
 
 @app.post("/api/tryon", response_model=TryOnResult)
@@ -133,7 +142,7 @@ async def tryon(
     occasion: Occasion = Form("casual"), weather: Weather = Form("mild"),
     age: int = Form(25, ge=1, le=120),
     reference_color: str = Form("#d6c3ad"),
-    garment_type: str = Form("top"), external_consent: bool = Form(False),
+    size: str = Form("M"), garment_type: str = Form("top"), external_consent: bool = Form(False),
 ):
     try:
         body_bytes = await read_image(body)
@@ -141,18 +150,14 @@ async def tryon(
         context = StyleContext(gender=gender, country=country, language=language, occasion=occasion, weather=weather, age=age)
         try:
             request = ScoreRequest(**context.model_dump(), garment_color=average_hex(clothing_bytes),
-                                   reference_color=reference_color, garment_type=garment_type)
+                                   reference_color=reference_color, size=size, garment_type=garment_type)
         except ValueError as exc:
             raise HTTPException(422, "Invalid color or garment type") from exc
         result = score_style(request)
-        try:
-            provider = get_tryon_provider()
-            if provider.name == "http" and not external_consent:
-                raise HTTPException(422, "Consent required for external fitting")
-            preview = await provider.preview(body_bytes, clothing_bytes, context)
-        except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
-            raise HTTPException(502, "Try-on provider unavailable") from exc
-        return TryOnResult(**result.model_dump(), preview=preview, provider=provider.name)
+        if env("TRYON_PROVIDER") == "http" and not external_consent:
+            raise HTTPException(422, "Consent required for external fitting")
+        name, preview = await pipeline.preview(body_bytes, clothing_bytes, request, context, external_consent)
+        return TryOnResult(**result.model_dump(), preview=preview, provider=name)
     finally:
         await body.close()
         await clothing.close()

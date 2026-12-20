@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Slots, type Slot } from './Slots'
 import { drawFigure } from './figure'
 import { limit, terms, valid, type View } from './model'
 
@@ -13,6 +14,28 @@ export function Stage({look,set,t,reconstruction:job}: View) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const external = !!job.asset && job.mode!=='local'
   const [viewer, ready] = useState<Awaited<ReturnType<typeof import('./reconstruction').mount>>>()
+  const [slot,open]=useState<Slot>()
+  const hit=useRef<(x:number,y:number)=>number>(()=>0)
+  useEffect(()=>{
+    if(!slot)return
+    const dismiss=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){open(undefined);canvas.current?.focus({preventScroll:true})}
+    }
+    document.addEventListener('keydown',dismiss)
+    return ()=>document.removeEventListener('keydown',dismiss)
+  },[slot])
+  const tap=useRef<{x:number,y:number}|null>(null)
+  function pick(e:React.PointerEvent<HTMLCanvasElement>){
+    const el=e.currentTarget, box=el.getBoundingClientRect(), stage=el.parentElement!.getBoundingClientRect()
+    const h=Math.min(box.height,box.width/.75)
+    const x=.5+(e.clientX-box.left-box.width/2)/(h*.75), y=.5+(e.clientY-box.top-box.height/2)/h
+    const id=x>=0&&x<1&&y>=0&&y<1&&(external?viewer?.hit(x,y):hit.current(x,y))
+    if(!id || slot?.id===id)return
+    if(external && e.type==='pointerup')job.select('local')
+    const left=e.clientX-stage.left
+    open({id,x:limit(left<stage.width/2?left+24:left-188,6,stage.width-170),
+      y:limit(e.clientY-stage.top-42,8,stage.height-240)})
+  }
   const [angle, rotate] = useState(12)
   const [zoom, scale] = useState(1)
   const pointers = useRef(new Map<number, {x:number, y:number}>()).current
@@ -65,12 +88,12 @@ export function Stage({look,set,t,reconstruction:job}: View) {
       const stage = canvas.current!
       const height = animating ? 640 : 1600
       if (stage.height !== height) { stage.height = height; stage.width = height*.75 }
-      drawFigure(stage,look,m.angle*Math.PI/180,m.zoom,m.sit,m.walk,m.sway,m.turn)
+      hit.current=drawFigure(stage,look,m.angle*Math.PI/180,m.zoom,m.sit,m.walk,m.sway,m.turn)
       if (animating) frame=requestAnimationFrame(render)
     }
     frame=requestAnimationFrame(render)
     return () => cancelAnimationFrame(frame)
-  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut, external, viewer, job.mode,look.hair,look.hairColor])
+  }, [pose, angle, zoom, metrics, material, weight, color, size, gender, avatar, texture, cut, external, viewer, job.mode,look.hair,look.hairColor,look.views,look.chart,look.fit,look.lower,look.footwear,look.headwear,look.upper,look.accessory])
   const adjust = (n:number) => scale(v => limit(v+n,.82,2.2))
   const turn = (n:number) => rotate(v => v+n)
   const degrees = (Math.round(angle)%360+360)%360
@@ -85,12 +108,15 @@ export function Stage({look,set,t,reconstruction:job}: View) {
       aria-label={t('Manekeni döndər','Rotate mannequin')} aria-valuenow={degrees} aria-valuemin={0} aria-valuemax={360}
       onPointerDown={e => {
         if (e.button !== 0 || pointers.size >= 2) return
+        open(undefined)
+        tap.current=pointers.size?null:{x:e.clientX,y:e.clientY}
         e.currentTarget.setPointerCapture(e.pointerId)
         pointers.set(e.pointerId, {x:e.clientX,y:e.clientY})
       }}
       onPointerMove={e => {
         const last = pointers.get(e.pointerId)
-        if (!last) return
+        if (!last) {if(e.pointerType==='mouse'&&!e.buttons)pick(e);return}
+        if(tap.current && Math.hypot(e.clientX-tap.current.x,e.clientY-tap.current.y)>6)tap.current=null
         const before = pointers.size === 2 ? distance() : 0
         pointers.set(e.pointerId, {x:e.clientX,y:e.clientY})
         if (pointers.size === 1) turn((e.clientX-last.x)*.75)
@@ -99,12 +125,15 @@ export function Stage({look,set,t,reconstruction:job}: View) {
           scale(v => limit(v*factor,.82,2.2))
         }
       }}
-      onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
+      onPointerUp={e=>{if(tap.current)pick(e);tap.current=null;release(e)}} onPointerCancel={release} onLostPointerCapture={release}
       onKeyDown={e => {
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();job.select('local');open({id:1,x:16,y:120})}
         const step: Record<string,number> = {ArrowLeft:-10,ArrowRight:10,ArrowDown:-10,ArrowUp:10,Home:-degrees,End:360-degrees}
         if (e.key in step) { e.preventDefault(); turn(step[e.key]) }
       }} />
+    {slot && <Slots look={look} set={patch=>{job.select('local');set(patch)}} t={t} slot={slot} open={open}/>}
     <div className="zoom-tools">
+      <button aria-label={t('Bədən bölgələri','Body zones')} onClick={()=>{job.select('local');open(slot?undefined:{id:1,x:16,y:120})}}>◎</button>
       <span aria-label={t('Miqyas','Zoom')}>{Math.round(zoom*100)}%</span>
       <button aria-label={t('Yaxınlaşdır','Zoom in')} onClick={() => adjust(.15)}>+</button>
       <button aria-label={t('Uzaqlaşdır','Zoom out')} onClick={() => adjust(-.15)}>−</button>
