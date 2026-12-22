@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 import io
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageChops
 
 from backend.config import env
 from backend.models import StyleContext
@@ -26,11 +26,18 @@ class LocalTryOnProvider(TryOnProvider):
         garment = open_rgb(clothing)
         w, h = base.size
         box_w, box_h = max(1, int(w * .48)), max(1, int(h * .34))
-        tile = ImageOps.fit(garment, (box_w, box_h))
+        gw, gh = garment.size
+        swatch = garment.crop((int(gw*.43), int(gh*.32), max(1, int(gw*.58)), max(1, int(gh*.48))))
+        tile = ImageOps.fit(swatch, (box_w, box_h))
+        x, y = (w-box_w)//2, int(h*.22)
+        light = base.crop((x, y, x+box_w, y+box_h)).convert("L")
+        light = light.filter(ImageFilter.GaussianBlur(max(1, box_w/25))).point(lambda v: 170+v//3)
+        tile = ImageChops.multiply(tile, light.convert("RGB"))
         mask = Image.new("L", tile.size)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, box_w - 1, box_h - 1),
-                                               radius=max(1, box_w // 8), fill=220)
-        base.paste(tile, ((w - box_w) // 2, int(h * .30)), mask)
+        outline = [(0,.21),(.25,.02),(.36,0),(.4,.12),(.5,.16),(.6,.12),(.64,0),(.75,.02),
+                   (1,.21),(.92,.44),(.79,.37),(.81,.98),(.2,.98),(.21,.37),(.08,.44)]
+        ImageDraw.Draw(mask).polygon([(round(a*(box_w-1)), round(b*(box_h-1))) for a,b in outline], fill=255)
+        base.paste(tile, (x, y), mask.filter(ImageFilter.GaussianBlur(.6)))
         return jpeg_data_url(base)
 
 

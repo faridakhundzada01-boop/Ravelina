@@ -1,0 +1,14 @@
+@property --pierce {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.return-thread { stroke: var(--oxblood); stroke-width: 1.4; opacity: .2; }
+.pucker { stroke: #855134; stroke-width: 7; opacity: .17; }
+.puncture { stroke: #52251d; stroke-width: 3.6; }
+.silk-stitch { stroke: var(--oxblood); stroke-width: 2.5; }
+.lustre { stroke: #dba279; stroke-width: .72; opacity: .68; }
+.contact { transform: scale(calc(.72 + .52 * var(--pierce))); }
+.needle-tilt { transform: rotate(calc(var(--tilt) - 9deg * var(--pierce))); }
+.shaft { transform: translateY(calc(58px * var(--pierce))); }
+.thread-loop { transform: scaleY(calc(1 - .58 * var(--pierce))); }

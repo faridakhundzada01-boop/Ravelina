@@ -1,0 +1,136 @@
+/* The center seam has its own gutter, including at narrow widths. */
+.story { position: relative; isolation: isolate; background: #f6f2e9; }
+.story::before { content: ''; position: absolute; inset: 0; opacity: .15; pointer-events: none; }
+.stitch-thread {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 1;
+  width: 12vw; height: 100%; overflow: visible; pointer-events: none;
+}
+.guide { stroke: #af8750; stroke-width: 1.25; }
+.stitch-needle > .tool { transform: scale(.86); }
+.chapter {
+  position: relative; display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  gap: 13vw; padding: clamp(5rem, 8vw, 10rem) var(--inset);
+  border-bottom: 1px solid #b7a98c61;
+}
+.chapter:nth-of-type(even) { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); background: #cdb89326; }
+.chapter:nth-of-type(even) .study { grid-area: 1 / 1; }
+.chapter .kicker { gap: 1rem; }
+.chapter .kicker::before { width: 2.5rem; }
+.chapter .kicker span { order: -1; font: italic 500 1.65rem var(--display); letter-spacing: -.035em; }
+.chapter h2 { font-size: clamp(3rem, 5.9vw, 7.5rem); margin-block: 1.8rem 2.4rem; line-height: .95; }
+.chapter h2 em { display: block; }
+.chapter-copy p { max-width: 37ch; font-size: clamp(.97rem, 1.15vw, 1.19rem); line-height: 1.8; color: var(--muted); }
+.study { position: relative; }
+.photo { position: relative; overflow: hidden; isolation: isolate; }
+.photo .pan {
+  position: absolute; left: 0; top: -24px; z-index: -1; width: 100%; height: calc(100% + 48px);
+  object-fit: cover; transform: translateY(var(--shift, 0)); transition: scale .8s var(--ease);
+}
+.photo::before { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(transparent 52%,#170f0ad1); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .stitch-needle { transition: --pierce 80ms linear; }
+  .chapter .study { transition: clip-path 1.05s var(--ease); clip-path: inset(-10%); }
+  .chapter-copy > * { transition: transform .95s var(--ease), opacity .8s; }
+  .chapter-copy h2 { transition-delay: .09s; }
+  .chapter-copy p { transition-delay: .17s; }
+  .chapter:not(.revealed, :focus-within) .chapter-copy > * { transform: translateY(32px); opacity: 0; }
+  .chapter:not(.revealed, :focus-within) .study { clip-path: inset(0 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stitch-needle { display: none; }
+  .photo .pan { transform: none; }
+}
+
+/* 01 / Drafting table */
+.form-study {
+  aspect-ratio: 1/1.09; color: var(--gold); background-image: radial-gradient(ellipse at 46% 40%,#44332a,transparent 72%);
+  display: grid; grid-template-rows: minmax(0,1fr) auto; padding: .8rem 7% 5%;
+}
+.form-study > svg { width: 100%; height: 100%; cursor: grab; touch-action: pan-y; color: var(--gold); }
+.form-study > svg:active { cursor: grabbing; }
+.rotate { display: flex; align-items: center; gap: 1rem; font-size: .8rem; letter-spacing: .04em; }
+.rotate span:last-child { width: 2.9em; text-align: right; font-variant-numeric: tabular-nums; }
+.rotate input {
+  flex: 1; min-width: 0; height: 2rem; cursor: ew-resize; appearance: none;
+  background: linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat;
+}
+.rotate input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; transform: rotate(45deg); background: var(--gold); }
+.rotate input::-moz-range-thumb { width: 12px; height: 12px; border: none; border-radius: 0; transform: rotate(45deg); background: var(--gold); }
+
+/* 02 / Swatch book */
+.fabric { aspect-ratio: 1.06; }
+.fabric .pan { animation: unroll .72s var(--ease); }
+@keyframes unroll { from { scale: 1.12; opacity: .42; } }
+.swatches { display: flex; align-items: center; gap: 1rem; position: absolute; inset: auto 6% 7%; }
+.swatches span { flex: 1; font: italic 500 clamp(1.4rem,2.3vw,3.25rem)/1 var(--display); }
+.swatches button { width: 14%; max-width: 4.4rem; aspect-ratio: 1; transition: translate .35s var(--ease); }
+.swatches button[aria-pressed=true] { outline: 1px solid var(--paper); outline-offset: 4px; }
+.swatches button:hover { translate: 0 -4px; }
+.swatches img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+/* 03 / Style test */
+.quiz-study { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space); }
+.quiz-study button { width: 100%; aspect-ratio: .57; background: var(--obsidian); color: var(--paper); }
+.quiz-study .photo::before { background: linear-gradient(transparent 54%,#140e0ce8); }
+.quiz-study .photo span {
+  position: absolute; inset: auto 0 7%; font: italic 500 clamp(1.5rem, 2vw, 2.5rem)/1 var(--display);
+}
+.quiz-study button::after {
+  content: ''; position: absolute; inset: .6rem; border: 1px solid var(--gold); opacity: 0; transition: opacity .4s;
+}
+.quiz-study button[aria-pressed=true]::after { opacity: 1; }
+.quiz-study button[aria-pressed=false] img { opacity: .72; }
+.quiz-study button:hover .pan { scale: 1.045; }
+.quiz-study button:focus-visible { outline-color: var(--oxblood); }
+.score-note { grid-column: 1/-1; display: flex; align-items: center; gap: 1rem; margin-top: var(--space); color: var(--accent); font-size: .85rem; }
+.dial { position: relative; width: 4.3rem; height: 4.3rem; display: grid; place-items: center; font: 600 1.7rem var(--display); }
+.dial svg { position: absolute; inset: 0; stroke-width: 1.8; transform: rotate(-90deg); fill: none; stroke: var(--line); }
+.dial circle + circle { stroke: var(--oxblood); transition: stroke-dashoffset .8s var(--ease); }
+
+/* 04 / Baku forecast */
+.weather-study { aspect-ratio: .94; }
+.weather-study .pan { object-position: 50% 79%; }
+.weather-study::before { background: linear-gradient(135deg,#130f0ae0,transparent 69%); }
+.forecast { position: absolute; top: 7%; left: 7%; text-shadow: 0 1px 6px #140c0a; }
+.forecast strong { font: 400 clamp(3.4rem, 6.5vw, 7rem)/1.13 var(--display); letter-spacing: -.06em; margin-right: 1rem; }
+.forecast span { font-size: .9rem; }
+.forecast p { font-size: .9rem; max-width: 19ch; }
+.weather-switch { position: absolute; inset: auto auto 7% 7%; display: flex; background: #1a1513db; }
+.weather-switch button { width: 3.15rem; height: 3.15rem; display: grid; place-items: center; transition: color .3s, background .3s; }
+.weather-switch button[aria-pressed=true] { color: var(--ink); background: var(--champagne); }
+.weather-switch button:focus-visible { outline-offset: -4px; }
+
+/* 05 / Lookbook */
+.wardrobe { display: grid; justify-items: center; gap: 1rem; }
+.rack { width: 100%; aspect-ratio: 1.16; position: relative; perspective: 800px; margin-block: 1rem; }
+.rack img {
+  position: absolute; left: 20%; height: 100%; width: 60%; object-fit: cover; object-position: center top;
+  border: 5px solid var(--paper); transition: transform .85s var(--ease), filter .75s, z-index .8s;
+}
+.rack .slot-0 { z-index: 2; }
+.rack .slot-1 { transform: translate(29%,0) rotate(10deg) scale(.89); filter: brightness(.72); z-index: 1; }
+.rack .slot-2 { transform: translate(-29%,0) rotate(-10deg) scale(.89); filter: brightness(.72); z-index: 0; }
+.outfit { font: italic 500 clamp(1.5rem, 2.25vw, 2.8rem)/1.15 var(--display); text-align: center; }
+.wardrobe .look-controls { --hairline: var(--line); --gold: var(--oxblood); }
+.wardrobe .look-controls button:hover { background: var(--ink); color: var(--paper); }
+
+@media (max-width: 60rem) {
+  .story { --rail: 5vw; }
+  .stitch-needle > .tool { transform: scale(.49); }
+  .stitch-thread { left: var(--rail); width: 9vw; }
+  .chapter, .chapter:nth-of-type(even) {
+    grid-template-columns: minmax(0,1fr); gap: 2rem; padding: 4rem 6vw 4rem 11vw;
+    justify-items: center;
+  }
+  .chapter:nth-of-type(even) .study { grid-area: auto; }
+  .study, .chapter-copy { width: min(100%, 32rem); }
+  .chapter h2 { margin-block: .8rem 1.6rem; font-size: clamp(2.8rem, 12vw, 4.8rem); }
+  .chapter-copy p { font-size: .94rem; line-height: 1.65; max-width: 45ch; }
+  .form-study { aspect-ratio: .85; }
+  .rotate { gap: .5rem; font-size: .75rem; }
+  .swatches { gap: .75rem; }
+  .swatches button { width: 15%; }
+  .weather-study { aspect-ratio: .8; }
+  .forecast p { font-size: .82rem; }
+  .score-note { font-size: .8rem; }
+}

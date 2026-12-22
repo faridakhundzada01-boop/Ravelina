@@ -3,6 +3,16 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      TRYON_PROVIDER: ${TRYON_PROVIDER:-auto}
+      TRYON_SPACE: ${TRYON_SPACE:-yisol/IDM-VTON}
+      TRYON_MIRROR: ${TRYON_MIRROR:-Nymbo/Virtual-Try-On}
+      FASHN_API_KEY: ${FASHN_API_KEY:-}
+      TRYON_API_URL: ${TRYON_API_URL:-}
+      TRYON_API_KEY: ${TRYON_API_KEY:-}
+      AVATAR_3D_PROVIDER: ${AVATAR_3D_PROVIDER:-local}
+      AVATAR_3D_API_KEY: ${AVATAR_3D_API_KEY:-}
     expose:
       - "8000"
     healthcheck:
@@ -11,7 +21,10 @@ services:
       timeout: 3s
       retries: 6
   frontend:
-    build: .
+    build:
+      context: .
+      args:
+        PUBLIC_SITE_ORIGIN: ${PUBLIC_SITE_ORIGIN:-}
     ports:
       - "8080:80"
     depends_on:

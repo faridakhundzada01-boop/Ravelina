@@ -2,6 +2,8 @@ import json
 import logging
 from time import perf_counter
 from uuid import uuid4
+from typing import Literal
+from pydantic import BaseModel, ConfigDict
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -9,12 +11,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response
 
-from backend.config import cors_origins
-from backend.models import (Country, Language, Occasion, Weather, ScoreRequest,
+from backend.config import cors_origins, env
+from backend.models import (Country, Gender, Language, Occasion, Weather, ScoreRequest,
                             ScoreResult, StyleContext, TryOnResult)
+from backend.services.avatar import router as avatar_router
+from backend.services.products import router as product_router
+from backend.services.weather import router as weather_router
 from backend.services.images import average_hex, read_image
 from backend.services.scoring import score_style
-from backend.services.tryon_provider import get_tryon_provider
+from backend.services import pipeline
+from backend.services.morph import Profile, avatar_glb
+from starlette.concurrency import run_in_threadpool
 from backend.services.three_d_provider import get_three_d_provider
 
 
@@ -54,9 +61,12 @@ class BodyLimit:
 
 
 app = FastAPI(title="Farelina API", version="1.0.0")
+app.include_router(weather_router)
+app.include_router(avatar_router)
+app.include_router(product_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(CORSMiddleware, allow_origins=cors_origins(),
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Avatar-Job"])
 
 
 @app.exception_handler(RequestValidationError)
@@ -89,6 +99,22 @@ async def observe_request(request, call_next):
     return response
 
 
+# Aggregate counters are process-local and contain no user attributes.
+partner_clicks = {"Zara": 0, "Mango": 0}
+
+
+class PartnerClick(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    store: Literal["Zara", "Mango"]
+
+
+@app.post("/api/partner-click", status_code=204)
+async def partner_click(click: PartnerClick):
+    # Count only the store, never customer attributes.
+    partner_clicks[click.store] += 1
+    return Response(status_code=204)
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}
@@ -100,7 +126,15 @@ async def score(request: ScoreRequest):
 
 
 @app.post("/api/three-d")
-async def three_d(image: UploadFile = File(...)):
+async def three_d(image: UploadFile | None = File(None), profile: str | None = Form(None, max_length=1024)):
+    if profile:
+        try:
+            body = Profile.model_validate_json(profile)
+        except ValueError:
+            raise HTTPException(422, "Invalid avatar measurements") from None
+        return Response(await run_in_threadpool(avatar_glb, body), media_type="model/gltf-binary")
+    if not image:
+        raise HTTPException(422, "Provide an image or profile")
     try:
         data = await read_image(image)
         try:
@@ -114,31 +148,43 @@ async def three_d(image: UploadFile = File(...)):
         await image.close()
 
 
+@app.get("/api/providers/status")
+async def providers_status():
+    # Configuration flags only. They do not attest to credentials or service availability.
+    return {"hf_token_configured": bool(env("HF_TOKEN")),
+            "fashn_key_configured": bool(env("FASHN_API_KEY")),
+            "avatar_3d_key_configured": bool(env("AVATAR_3D_API_KEY")),
+            "tryon_http_configured": bool(env("TRYON_API_URL") and env("TRYON_API_KEY"))}
+
+
+@app.get("/api/tryon/provider")
+def tryon_status():
+    return {"available": bool(pipeline.chain())}
+
+
 @app.post("/api/tryon", response_model=TryOnResult)
 async def tryon(
     body: UploadFile = File(...), clothing: UploadFile = File(...),
-    country: Country = Form("AZ"), language: Language = Form("az"),
+    gender: Gender = Form("female"), country: Country = Form("AZ"), language: Language = Form("az"),
     occasion: Occasion = Form("casual"), weather: Weather = Form("mild"),
     age: int = Form(25, ge=1, le=120),
     reference_color: str = Form("#d6c3ad"),
-    garment_type: str = Form("top"),
+    size: str = Form("M"), garment_type: str = Form("top"), external_consent: bool = Form(False),
 ):
     try:
         body_bytes = await read_image(body)
         clothing_bytes = await read_image(clothing)
-        context = StyleContext(country=country, language=language, occasion=occasion, weather=weather, age=age)
+        context = StyleContext(gender=gender, country=country, language=language, occasion=occasion, weather=weather, age=age)
         try:
             request = ScoreRequest(**context.model_dump(), garment_color=average_hex(clothing_bytes),
-                                   reference_color=reference_color, garment_type=garment_type)
+                                   reference_color=reference_color, size=size, garment_type=garment_type)
         except ValueError as exc:
             raise HTTPException(422, "Invalid color or garment type") from exc
         result = score_style(request)
-        try:
-            provider = get_tryon_provider()
-            preview = await provider.preview(body_bytes, clothing_bytes, context)
-        except (RuntimeError, httpx.HTTPError, OSError, ValueError) as exc:
-            raise HTTPException(502, "Try-on provider unavailable") from exc
-        return TryOnResult(**result.model_dump(), preview=preview, provider=provider.name)
+        if env("TRYON_PROVIDER") == "http" and not external_consent:
+            raise HTTPException(422, "Consent required for external fitting")
+        name, preview, reason = await pipeline.preview(body_bytes, clothing_bytes, request, context, external_consent)
+        return TryOnResult(**result.model_dump(), preview=preview, provider=name, provider_reason=reason)
     finally:
         await body.close()
         await clothing.close()

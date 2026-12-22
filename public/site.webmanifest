@@ -1,0 +1,10 @@
+{
+  "name": "Ravelina",
+  "short_name": "Ravelina",
+  "lang": "az",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#171311",
+  "theme_color": "#171311",
+  "icons": [{"src": "/ravelina.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
