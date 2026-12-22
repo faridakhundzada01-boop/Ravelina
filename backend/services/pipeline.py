@@ -86,7 +86,8 @@ async def fashn(body, item, category):
             if status["status"] == "completed":
                 return clean(base64.b64decode(status["output"][0].split(",")[-1], validate=True))
             if status["status"] == "failed":
-                return None
+                raise ProviderFailure("provider unavailable")
+        raise ProviderFailure("timeout")
 
 
 async def preview(body, item, request, context, consent):
@@ -119,7 +120,7 @@ async def preview(body, item, request, context, consent):
                                 result = await run_in_threadpool(space, name, person, garment, request.garment_type)
                         if result:
                             return remember(loop, key, (name, result, "; ".join(reasons)))
-                        reasons.append(name + ": no credit or unavailable")
+                        reasons.append(name + ": provider unavailable")
                         break
                     except Exception as error:
                         reasons.append(name + ": " + failure_reason(error))

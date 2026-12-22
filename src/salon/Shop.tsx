@@ -17,7 +17,7 @@ export function Shop({t}:{t:Translate}) {
       select('')
     } catch {select('')}
   }
-  return <div className="partner-shop"><label className="entry">{t('Mağaza','Store')}
+  return <div className="partner-shop"><strong>{t('Alış-veriş / Mağaza linki','Shop / Partner Link')}</strong><label className="entry">{t('Mağaza','Store')}
     <select value={selected} onChange={e=>select(e.target.value)}><option value="">{t('Mağaza seç','Choose a store')}</option>{stores.map(s=><option key={s.store_name}>{s.store_name}</option>)}</select></label>
     <small>{t('Mağaza linkləri. Tərəfdaşlıq təsdiqlənməyib.','Store links. Affiliate partnerships are not configured.')}</small>
     {store && <div role="group" aria-label={t('Xarici linkə razılıq','External link consent')}><p>{t('Xarici mağazanı açmağa razısınız?','Open the external store?')} {store.store_name}</p>
