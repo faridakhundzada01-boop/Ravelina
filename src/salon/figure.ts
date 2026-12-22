@@ -33,7 +33,7 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
   const hip=male?84:88,knee=male?128:130
   const seat=sit*(knee-hip)*leg
   const center=90+seat*.32-Math.max(0,1-1/zoom)*(83-seat*.68)
-  const {surface,human,project,paint,hit,tag}=projector(canvas,yaw+.48*turn,zoom,center)
+  const {surface,human,project,paint,hit,tag}=projector(canvas,yaw+.48*turn,zoom*limit(height/180,.78,1.18),center)
   const cloth=rgb(look.color), seam=cloth.map(v=>v*.82) as Paint
   const skin=tone??(male?[196,146,114]:[222,172,138])
   const head=portrait(look,skin,face)
@@ -93,8 +93,6 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
     const twist=turn*.55*limit((y-18)/24,0,1)*limit((92-y)/27,0,1)
     const world:Point=[X*cos(twist)+Z*sin(twist),Y,Z*cos(twist)-X*sin(twist)]
     if(arm>.7 && x>0 && Math.abs(y-86)<1)wrist=world
-    const stature=limit(height/180,.78,1.18)
-    world[1]=center+(world[1]-center)*stature
     const p=project(world)
     p[5]=x
     p[6]=y+(arm>.48?0:drape*(.32*sin(x*.52)+sway*x*.06))
