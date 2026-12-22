@@ -2,6 +2,8 @@ import json
 import logging
 from time import perf_counter
 from uuid import uuid4
+from typing import Literal
+from pydantic import BaseModel, ConfigDict
 
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -101,10 +103,15 @@ async def observe_request(request, call_next):
 partner_clicks = {"Zara": 0, "Mango": 0}
 
 
+class PartnerClick(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    store: Literal["Zara", "Mango"]
+
+
 @app.post("/api/partner-click", status_code=204)
-async def partner_click():
-    # Count only the event, never the request payload or customer attributes.
-    partner_clicks["total"] = partner_clicks.get("total", 0) + 1
+async def partner_click(click: PartnerClick):
+    # Count only the store, never customer attributes.
+    partner_clicks[click.store] += 1
     return Response(status_code=204)
 
 
