@@ -97,6 +97,17 @@ async def observe_request(request, call_next):
     return response
 
 
+# Aggregate counters are process-local and contain no user attributes.
+partner_clicks = {"Zara": 0, "Mango": 0}
+
+
+@app.post("/api/partner-click", status_code=204)
+async def partner_click():
+    # Count only the event, never the request payload or customer attributes.
+    partner_clicks["total"] = partner_clicks.get("total", 0) + 1
+    return Response(status_code=204)
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok"}

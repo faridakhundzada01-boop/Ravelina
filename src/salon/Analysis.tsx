@@ -1,3 +1,4 @@
+import { Shop } from './Shop'
 import { useEffect, useState } from 'react'
 import '../local.js'
 import {useFilePreview} from './useFilePreview'
@@ -100,6 +101,7 @@ export function Analysis({look,set,t,next}: View) {
       <h3>{t('Stilistin qeydi','Styling notes')}</h3>
       <p>{pairing}</p>
       <div className="tones">{accents.map(c=><span key={c.tone}><i style={{background:c.tone}}/>{c.name}</span>)}</div>
+      <Shop t={t}/>
       {next('/studio')}
     </section>
   </div>

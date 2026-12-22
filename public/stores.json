@@ -1,0 +1,4 @@
+[
+  {"store_name":"Zara", "region":"TR", "affiliate_url_template":"https://www.zara.com/tr/", "size_chart_map":{}, "category":"fashion", "supports_direct_tryon":false},
+  {"store_name":"Mango", "region":"TR", "affiliate_url_template":"https://shop.mango.com/tr/", "size_chart_map":{}, "category":"fashion", "supports_direct_tryon":false}
+]

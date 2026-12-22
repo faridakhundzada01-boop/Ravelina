@@ -112,3 +112,7 @@
 @media (max-width: 56rem) {
   .garment-panel .see-fitting { display: block; color: var(--oxblood); font-weight: 650; padding-block: .8rem; margin-bottom: .5rem; }
 }
+
+.partner-shop { margin-block:var(--space); padding:var(--space); border:1px solid var(--rule); }
+.partner-shop select { width:100%; min-height:2.75rem; }
+.partner-shop button { padding:var(--space); }

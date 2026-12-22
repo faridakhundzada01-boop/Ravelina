@@ -1,3 +1,4 @@
+import { Shop } from './Shop'
 import { useState } from 'react'
 import { PhotoFit } from './PhotoFit'
 import { FabricCrop } from './FabricCrop'
@@ -104,6 +105,7 @@ export function Studio(props: View) {
         </label>
         <Choice label={t('Orijinallıq','Authenticity')} value={look.origin} choices={origin} select={origin=>set({origin})}/>
       </div>
+      <Shop t={t}/>
       {next('/analysis')}
       <small>{t('Sınaq təxminidir. Şəkildəki rəng və naxış seçilmiş biçimə çəkilir.','Illustrative fitting. The image color and print wrap around the selected cut.')}</small>
     </section>
