@@ -1,4 +1,5 @@
 """Serve the pitch frontend and the existing API from a single origin."""
+import os
 from pathlib import Path
 
 from fastapi import HTTPException, Request
@@ -6,7 +7,7 @@ from fastapi.responses import FileResponse
 
 from backend.main import app
 
-ROOT = Path(__file__).resolve().parent / "dist"
+ROOT = Path(os.environ.get("RAVELINA_STATIC_ROOT", Path(__file__).resolve().parent / "dist")).resolve()
 
 
 @app.get("/{path:path}", include_in_schema=False)
