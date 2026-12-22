@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: ravelina-pitch-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    autoDeploy: false
+    healthCheckPath: /health
+    envVars:
+      - key: TRYON_PROVIDER
+        value: local
+      - key: AVATAR_3D_PROVIDER
+        value: local
+  - type: web
+    name: ravelina-pitch
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeploy: false
+    # Render does not support interpolation in routes. Replace backend.invalid
+    # in the dashboard with the actual API URL after provisioning.
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://backend.invalid/api/*
+      - type: rewrite
+        source: /health
+        destination: https://backend.invalid/health
+      - type: rewrite
+        source: /*
+        destination: /index.html

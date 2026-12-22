@@ -71,3 +71,9 @@ Quiz references include [Vogue on texture and accessories](https://www.vogue.com
 To connect an operator-controlled service, set `TRYON_PROVIDER=http`, `TRYON_API_URL` and `TRYON_API_KEY` in `backend/.env`. The adapter sends bearer authentication, multipart `body` and `clothing`, and JSON-encoded `context` as a form field. The service must return JPEG, PNG or WebP image bytes. For 3D, set `THREED_PROVIDER=http`, `THREED_API_URL` and `THREED_API_KEY`. This adapter sends multipart `image` and expects GLB bytes. For Docker, supply these variables to the backend service through your deployment's secret management.
 
 Uploads are limited to 5 MiB per image, JPEG/PNG/WebP, and 16 megapixels. Temporary files are closed after each request. External providers receive images when enabled. Before public deployment, add authentication, rate limiting, HTTPS, provider retention controls and monitoring. Set `CORS_ORIGINS` to the allowed browser origins.
+
+### Pitch deployment
+
+The Render Blueprint keeps auto-deploy disabled and starts external inference in local mode. Render does not support variable interpolation in static-site rewrite destinations, and assigns the API hostname during setup. After provisioning, edit the static site's `/api/*` and `/health` rewrite destinations in Render and replace `https://backend.invalid` with the actual API service URL. Verify `/health` and `/api/providers/status` through the static site before using the demo. The reserved `.invalid` placeholder prevents accidental photo transfers to an unrelated host. The existing Nginx rate limits are not applied by Render's static-site proxy, so protect paid endpoints before enabling external inference.
+
+After the HTTPS demo is live, run `python -m pip install "qrcode[pil]"` and `python scripts/make_qr.py https://YOUR-DEMO.onrender.com` to create `ravelina-qr.png`.
