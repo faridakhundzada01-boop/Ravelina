@@ -167,8 +167,8 @@ async def tryon(
         result = score_style(request)
         if env("TRYON_PROVIDER") == "http" and not external_consent:
             raise HTTPException(422, "Consent required for external fitting")
-        name, preview = await pipeline.preview(body_bytes, clothing_bytes, request, context, external_consent)
-        return TryOnResult(**result.model_dump(), preview=preview, provider=name)
+        name, preview, reason = await pipeline.preview(body_bytes, clothing_bytes, request, context, external_consent)
+        return TryOnResult(**result.model_dump(), preview=preview, provider=name, provider_reason=reason)
     finally:
         await body.close()
         await clothing.close()

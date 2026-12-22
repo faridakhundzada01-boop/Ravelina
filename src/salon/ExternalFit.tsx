@@ -27,9 +27,10 @@ export function ExternalFit({look,t}:Pick<Controls,'look'|'t'>) {
       data.append('size',sizes[look.size]);data.append('garment_type',look.upper===2?'outerwear':'top')
       const res=await fetch('/api/tryon',{method:'POST',body:data,signal:controller.signal})
       if(!res.ok)throw Error()
-      const {preview,provider}=await res.json()
+      const {preview,provider,provider_reason}=await res.json()
+      window.dispatchEvent(new CustomEvent("ravelina-provider",{detail:{provider,reason:provider_reason}}))
       if(!controller.signal.aborted){show(preview);label(provider)}
-    } catch {if(!controller.signal.aborted)fail(true)}
+    } catch {if(!controller.signal.aborted){fail(true);window.dispatchEvent(new CustomEvent('ravelina-provider',{detail:{provider:'local-illustration',reason:'API unavailable'}}))}}
     finally {if(!controller.signal.aborted)wait(false)}
   }
   return available?<div><small>{t('Xarici emal · fotolar Hugging Face (yisol, Nymbo), FASHN və ya xidmət operatoruna ötürülə bilər. Saxlama müddəti dəyişir.','External inference · photos may go to public Hugging Face Spaces (yisol, Nymbo), FASHN or the configured operator. Retention varies.')}</small>

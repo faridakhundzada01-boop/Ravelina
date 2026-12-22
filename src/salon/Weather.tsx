@@ -28,6 +28,7 @@ export function Weather({look, set, t}: Controls) {
     error:t('Proqnoz alınmadı. Yenidən sınayın.','Forecast unavailable. Try again.')
   }
   const [status, change] = useState<keyof typeof messages>()
+  const cityInput = useRef<HTMLInputElement>(null)
   const current = useRef<AbortController | null>(null)
   useEffect(() => () => current.current?.abort(), [])
   const {city, forecast} = look
@@ -59,16 +60,17 @@ export function Weather({look, set, t}: Controls) {
       set({forecast:{...data,place:place||data.place,source:mode,checked:Date.now()},city:coords?place:city.trim()})
       change(undefined)
     } catch (error) {
-      if (!signal.aborted) change(typeof error==='string' && error in messages ? error as keyof typeof messages : 'error')
+      if (!signal.aborted) { change(typeof error==='string' && error in messages ? error as keyof typeof messages : 'error'); if(mode==='gps') cityInput.current?.focus() }
     } finally { clearTimeout(timer) }
   }
   const busy=status==='busy'
   return <form className="weather-form" onSubmit={e=>{e.preventDefault(); request('city')}}>
     <div className="city-line">
       <label className="entry">{t('Şəhər','City')}
-        <input placeholder={t('Bakı','Baku')} required minLength={2} maxLength={80}
+        <input ref={cityInput} list="weather-cities" placeholder={t('Bakı','Baku')} required minLength={2} maxLength={80}
           value={city} onChange={e=>{current.current?.abort(); set({city:e.target.value,forecast:undefined}); change(undefined)}} />
       </label>
+      <datalist id="weather-cities">{["Baku","Ganja","Istanbul","Ankara","Izmir"].map(city=><option key={city} value={city}/>)}</datalist>
       <button type="submit" disabled={busy}>{t('Proqnoz','Forecast')} ↗</button>
       <button type="button" disabled={busy} onClick={()=>request('gps')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

@@ -1,5 +1,5 @@
 import { Shop } from './Shop'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PhotoFit } from './PhotoFit'
 import { FabricCrop } from './FabricCrop'
 import { Provider } from './Provider'
@@ -27,6 +27,14 @@ export function Studio(props: View) {
   const {look,set,t,next} = props
   const {fabrics,weights,origin,colors,cuts} = terms(t)
   const [photo,view]=useState(false)
+  const [status,setStatus]=useState({provider:'local-illustration',reason:'consent off'})
+  useEffect(()=>{
+    const receive=(event:Event)=>setStatus((event as CustomEvent).detail)
+    window.addEventListener('ravelina-provider',receive)
+    return ()=>window.removeEventListener('ravelina-provider',receive)
+  },[])
+  const provider=props.reconstruction.asset && props.reconstruction.mode!=='local'?'Meshy':status.provider
+  const providerName:Record<string,string>={idm:'IDM-VTON',mirror:'Nymbo',fashn:'FASHN','local-illustration':'Local fallback'}
   const [exportError,fail]=useState(false)
   async function download(){
     const {age,...measurements}=valid(look.metrics)
@@ -53,6 +61,7 @@ export function Studio(props: View) {
       {look.style!==undefined && <p className="profile-line">{terms(t).styles[look.style]}
         {look.undertone && ' · '+(look.undertone==='warm'?t('İsti neytrallar','Warm neutrals'):t('Soyuq neytrallar','Cool neutrals'))}</p>}
       <div className="body-switch">{[t('3D Studiya','3D Studio'),t('Foto sınaq','Photo fitting')].map((name,i)=><button key={i} aria-pressed={photo===!!i} onClick={()=>view(!!i)}>{name}</button>)}</div>
+      <p className="provider-badge" role="status">{providerName[provider]??provider}{provider!=='Meshy' && status.reason ? ' · '+status.reason : ''}</p>
       <Body {...props} compact />
       <button className="intake-link" onClick={download}>{t('Ölçülərdən yerli model','Local model from measurements')} · GLB ↓</button>
       {exportError && <small role="alert">{t('Model yüklənmədi','Model download unavailable')}</small>}

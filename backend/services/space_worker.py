@@ -21,4 +21,6 @@ if __name__ == "__main__":
     try:
         run(*sys.argv[1:])
     except Exception as error:
-        sys.exit(2 if any(s in str(error).lower() for s in ("credit", "quota", "402")) else 1)
+        message = str(error).lower()
+        code = 2 if any(s in message for s in ("credit", "quota", "402")) else 3 if "429" in message else 4 if "503" in message else 5 if "timeout" in message else 1
+        sys.exit(code)

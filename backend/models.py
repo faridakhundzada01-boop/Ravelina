@@ -70,3 +70,4 @@ class ScoreResult(BaseModel):
 class TryOnResult(ScoreResult):
     preview: str
     provider: str
+    provider_reason: str = ""

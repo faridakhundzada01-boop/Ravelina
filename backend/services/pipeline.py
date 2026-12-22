@@ -17,6 +17,21 @@ from backend.config import env
 from backend.services.images import jpeg_data_url, open_rgb, MAX_PIXELS
 from backend.services.tryon_provider import HttpTryOnProvider, LocalTryOnProvider
 
+class ProviderFailure(Exception):
+    pass
+
+
+def failure_reason(error):
+    if isinstance(error, ProviderFailure):
+        return str(error)
+    if isinstance(error, (TimeoutError, subprocess.TimeoutExpired, httpx.TimeoutException)):
+        return "timeout"
+    if isinstance(error, httpx.HTTPStatusError):
+        status = error.response.status_code
+        return str(status) if status in (429, 503) else "no credit" if status == 402 else "provider unavailable"
+    return "provider unavailable"
+
+
 cache = {}
 slots = asyncio.Semaphore(3)
 
@@ -51,8 +66,8 @@ def space(name, body, item, category):
         result = subprocess.run([sys.executable, str(Path(__file__).with_name("space_worker.py").resolve()),
                                  source, category], cwd=folder, env=settings, timeout=16,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if result.returncode == 2:
-            return None
+        if result.returncode:
+            raise ProviderFailure({2: "no credit", 3: "429", 4: "503", 5: "timeout"}.get(result.returncode, "provider unavailable"))
         return clean(Path(folder, "result.jpg").read_bytes())
 
 
@@ -76,6 +91,10 @@ async def fashn(body, item, category):
 
 async def preview(body, item, request, context, consent):
     names = chain() if consent else []
+    mode = env("TRYON_PROVIDER", "auto")
+    reasons = [] if consent else ["consent off"]
+    if consent and not names:
+        reasons.append("missing key" if mode in ("http", "fashn") else "provider disabled")
     loop = asyncio.get_running_loop()
     key = (tuple(names), hashlib.sha256(body).digest(), hashlib.sha256(item).digest(),
            request.garment_type, request.size)
@@ -99,16 +118,20 @@ async def preview(body, item, request, context, consent):
                             else:
                                 result = await run_in_threadpool(space, name, person, garment, request.garment_type)
                         if result:
-                            return remember(loop, key, (name, result))
+                            return remember(loop, key, (name, result, "; ".join(reasons)))
+                        reasons.append(name + ": no credit or unavailable")
                         break
                     except Exception as error:
+                        reasons.append(name + ": " + failure_reason(error))
                         # Never log SDK payloads or resubmit an ambiguous paid job.
                         if name in ("http", "fashn") or isinstance(error, (TimeoutError, subprocess.TimeoutExpired)):
                             break
                         if attempt < 2:
                             await asyncio.sleep(.4 * 2**attempt)
+    if names and slots.locked():
+        reasons.append("provider busy")
     local = LocalTryOnProvider()
-    result = (local.name, await local.preview(body, item, context))
+    result = (local.name, await local.preview(body, item, context), "; ".join(reasons))
     return result if names else remember(loop, key, result)
 
 
