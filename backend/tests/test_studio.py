@@ -43,6 +43,21 @@ class StudioTests(unittest.TestCase):
             return result.content
         self.assertNotEqual(generate(20), generate(60))
 
+    def test_partner_click_and_private_status(self):
+        response = self.client.post("/api/partner-click", json={"store": "Zara"})
+        self.assertEqual(response.status_code, 204)
+        files = {key: ("photo.png", self.photo, "image/png") for key in ("body", "clothing")}
+        result = self.client.post("/api/tryon", files=files).json()
+        self.assertEqual(result["provider"], "local-illustration")
+        self.assertEqual(result["provider_reason"], "consent off")
+
+    def test_provider_failure_classification(self):
+        self.assertEqual(pipeline.failure_reason(httpx.TimeoutException("private")), "timeout")
+        for status in (429, 503):
+            response = httpx.Response(status, request=httpx.Request("GET", "https://example.test"))
+            error = httpx.HTTPStatusError("private", request=response.request, response=response)
+            self.assertEqual(pipeline.failure_reason(error), str(status))
+
     @patch("backend.services.products.fetch")
     def test_gallery_and_chart(self, fetch):
         url = "https://example.test/item"
