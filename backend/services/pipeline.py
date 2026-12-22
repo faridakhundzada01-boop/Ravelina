@@ -63,6 +63,9 @@ def space(name, body, item, category):
         settings = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT", "LANG") if k in os.environ}
         settings.update(HOME=folder, HF_HOME=folder, GRADIO_TEMP_DIR=folder, TMPDIR=folder,
                         TEMP=folder, TMP=folder, HF_HUB_DISABLE_TELEMETRY="1")
+        token = env("HF_TOKEN")
+        if token:
+            settings["HF_TOKEN"] = token
         result = subprocess.run([sys.executable, str(Path(__file__).with_name("space_worker.py").resolve()),
                                  source, category], cwd=folder, env=settings, timeout=16,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

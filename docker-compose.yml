@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
+      HF_TOKEN: ${HF_TOKEN:-}
       TRYON_PROVIDER: ${TRYON_PROVIDER:-auto}
       TRYON_SPACE: ${TRYON_SPACE:-yisol/IDM-VTON}
       TRYON_MIRROR: ${TRYON_MIRROR:-Nymbo/Virtual-Try-On}

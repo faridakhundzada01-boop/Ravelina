@@ -148,6 +148,15 @@ async def three_d(image: UploadFile | None = File(None), profile: str | None = F
         await image.close()
 
 
+@app.get("/api/providers/status")
+async def providers_status():
+    # Configuration flags only. They do not attest to credentials or service availability.
+    return {"hf_token_configured": bool(env("HF_TOKEN")),
+            "fashn_key_configured": bool(env("FASHN_API_KEY")),
+            "avatar_3d_key_configured": bool(env("AVATAR_3D_API_KEY")),
+            "tryon_http_configured": bool(env("TRYON_API_URL") and env("TRYON_API_KEY"))}
+
+
 @app.get("/api/tryon/provider")
 def tryon_status():
     return {"available": bool(pipeline.chain())}
