@@ -27,8 +27,8 @@ export function projector(canvas: HTMLCanvasElement, yaw: number, zoom: number, 
     const key = (-.62*x-.6*y+.5*z)/len
     const rim = Math.max(0,(.94*x-.3*y-.2*z)/len)
     const highlight = Math.max(0,(-.38*x-.35*y+.85*z)/len)
-    p[3]=Math.max(.34,.60+.42*key+.24*rim+.10*z/len)
-    p[4]=(highlight**22*48 + rim**4*116)*gloss + 4
+    p[3]=Math.max(.48,.68+.30*key+.12*rim+.06*z/len)
+    p[4]=(highlight**18*18 + rim**4*28)*gloss + 2
   }
   function triangle(a: Vertex, b: Vertex, d: Vertex, color: Paint, shade?:Material) {
     const bx = b[0]-a[0], by = b[1]-a[1], dx = d[0]-a[0], dy = d[1]-a[1]

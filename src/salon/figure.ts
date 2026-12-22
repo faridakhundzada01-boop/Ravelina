@@ -29,7 +29,7 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
   const waist=ratio(m.waist,male?84:74,build*width+ageScale)
   const hips=ratio(m.hips,male?100:98,build*width)
   const shoulder=ratio(m.shoulders,male?45:40,width)
-  const leg=limit(ratio(m.leg,84),.94,1.06),foot=ratio(m.shoe,39)
+  const leg=limit(ratio(m.leg,84),.85,1.15),foot=ratio(m.shoe,39)
   const hip=male?84:88,knee=male?128:130
   const seat=sit*(knee-hip)*leg
   const center=90+seat*.32-Math.max(0,1-1/zoom)*(83-seat*.68)
@@ -55,11 +55,13 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
     const neck=y-26-(look.cut?8:z>2?14:8)*scoop
     const opening=look.cut ? (arm>.38 ? (look.cut===1?50:87)-y : 20) :
       Math.max((male?16:14.6)-ax,(y-44)*.68)-arm*6
-    const edge=arm>.55 ? (look.cut ? opening : -6) : Math.min(neck,opening,104-y)
+    const torsoEdge=Math.min(neck,opening,104-y)
+    const sleeveEdge=look.cut ? Math.min(neck+8,opening) : -6
+    const edge=mix(torsoEdge,sleeveEdge,(arm-.42)/.22)
     const drape=limit((y-50)/20,0,1)*limit((77-y)/6,0,1)*(1-arm)
     const room=y<50?mix(fit.shoulder,fit.chest,(y-36)/14):y<64?mix(fit.chest,fit.waist,(y-50)/14):mix(fit.waist,fit.hem,(y-64)/9)
     const fold=(room+jacket)*(.56+.44*drape)*limit((81-y)/10,0,1)+drape*(.27*sin(y*1.3+side*x*.16+sway)+.21*cos(x*.85+y*.6))
-    const layer=limit(edge*1.6,0,1)*(.32+fold+.08*look.weight)
+    const layer=limit(edge*1.6,0,1)*Math.max(.16,.32+fold+.08*look.weight)
     const shoe=limit((y-168)/6,0,1)
     let X=mix(x*scale,side*(ax+17*(shoulder-1)+Math.max(0,hips-1)*16*limit((y-45)/36,0,1)),arm)
     X+=side*layer*limit(ax/14,0,1)+drape*sway*.58+shoe*(x-side*12)*(foot-1)
@@ -91,6 +93,8 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
     const twist=turn*.55*limit((y-18)/24,0,1)*limit((92-y)/27,0,1)
     const world:Point=[X*cos(twist)+Z*sin(twist),Y,Z*cos(twist)-X*sin(twist)]
     if(arm>.7 && x>0 && Math.abs(y-86)<1)wrist=world
+    const stature=limit(height/180,.78,1.18)
+    world[1]=center+(world[1]-center)*stature
     const p=project(world)
     p[5]=x
     p[6]=y+(arm>.48?0:drape*(.32*sin(x*.52)+sway*x*.06))
@@ -116,7 +120,7 @@ export function drawFigure(canvas:HTMLCanvasElement, look:Look, yaw:number, zoom
     if(edge<0) return skin
     if(look.upper===2 && Math.abs(x)<2 && z>3)return stitch
     if(arm<=.5 && y>71+ease) return y<71.55||edge<.55||Math.abs(y-74)<.14?stitch:ivory
-    if(edge<.48 || Math.abs(y-70.5)<.2) return seam
+    if(edge<.22 || Math.abs(y-70.5)<.12) return seam
     const panel=Math.abs(x)>Math.abs(z-3)*2?2:z<3?1:0
     const texture=look.views?.[panel]?.texture??look.texture
     if(!texture) return cloth
