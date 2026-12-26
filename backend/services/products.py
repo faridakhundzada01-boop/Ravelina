@@ -166,28 +166,6 @@ class ProductPage(HTMLParser):
                 nodes.extend((item.get("@graph"), item.get("mainEntity"), item.get("hasVariant")))
 
 
-async def rendered_metadata(parser, data):
-    # Optional Chromium pass for inline hydration. No page-controlled network requests.
-    try:
-        from playwright.async_api import async_playwright
-        async with asyncio.timeout(3), async_playwright() as playwright:
-            browser = await playwright.chromium.launch(chromium_sandbox=True)
-            try:
-                page = await browser.new_page(service_workers="block", accept_downloads=False)
-                await page.route("**/*", lambda route: route.abort())
-                await page.route_web_socket("**/*", lambda ws: ws.close())
-                policy = '''<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">'''
-                await page.set_content(policy + data.decode("utf8", "replace"))
-                await page.wait_for_timeout(200)
-                html = await page.content()
-                if len(html) <= 1500000:
-                    await run_in_threadpool(parser.feed, html)
-            finally:
-                await browser.close()
-    except Exception:
-        pass  # Missing browser or blocked scripts leave static metadata intact.
-
-
 def thumbnail(data, mime):
     with Image.open(io.BytesIO(data)) as im:
         if im.format != FORMATS[mime] or im.width * im.height > MAX_PIXELS:
@@ -207,8 +185,6 @@ async def product(link: ProductLink):
             if mime == "text/html":
                 parser = ProductPage()
                 await run_in_threadpool(parser.feed, data.decode("utf8", "replace"))
-                if b"<script" in data.lower() and not parser.photos and not parser.meta.get("image"):
-                    await rendered_metadata(parser, data)
                 meta = parser.meta
                 if parser.chart:
                     result["chart"] = parser.chart
@@ -232,13 +208,14 @@ async def product(link: ProductLink):
                                 result["gallery"] = gallery
                             if len(gallery) == 3:
                                 break
-                    except (OSError, ValueError, httpcore.NetworkError, httpcore.ProtocolError, httpx.InvalidURL):
+                    except (TimeoutError, OSError, ValueError, httpcore.NetworkError, httpcore.ProtocolError,
+                        httpcore.TimeoutException, httpx.InvalidURL, Image.DecompressionBombError):
                         continue
                 if not result:
                     raise ValueError()
                 return result
             result["image"] = await run_in_threadpool(thumbnail, data, mime)
-    except (ValueError, OSError, httpx.InvalidURL, httpcore.NetworkError, httpcore.ProtocolError,
+    except (TimeoutError, ValueError, OSError, httpx.InvalidURL, httpcore.NetworkError, httpcore.ProtocolError,
             httpcore.TimeoutException, Image.DecompressionBombError, SyntaxError, AssertionError):
         if not result:
             raise HTTPException(422, "Product unavailable. Upload an image or enter details.") from None
