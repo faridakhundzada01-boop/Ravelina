@@ -10,6 +10,18 @@ from backend.main import app
 ROOT = Path(os.environ.get("RAVELINA_STATIC_ROOT", Path(__file__).resolve().parent / "dist")).resolve()
 
 
+
+@app.middleware("http")
+async def protect_browser(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; connect-src 'self' blob: https://ipapi.co; img-src 'self' data: blob:; "
+        "object-src 'none'; base-uri 'none'; frame-ancestors 'self' https://huggingface.co"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
 @app.get("/{path:path}", include_in_schema=False)
 async def frontend(path: str, request: Request):
     if path == "api" or path.startswith("api/"):

@@ -18,4 +18,4 @@ COPY --from=frontend /build/dist ./dist
 ENV HOME=/home/appuser TRYON_PROVIDER=local AVATAR_3D_PROVIDER=local
 USER appuser
 EXPOSE 7860
-CMD ["uvicorn", "space_app:app", "--host", "0.0.0.0", "--port", "7860", "--no-access-log"]
+CMD ["uvicorn", "space_app:app", "--host", "0.0.0.0", "--port", "7860", "--no-access-log", "--limit-concurrency", "64"]

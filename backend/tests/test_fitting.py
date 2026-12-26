@@ -58,6 +58,18 @@ class FittingTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/product", json={"url": url}).status_code, 422)
         self.assertIn("image", self.client.post("/api/product", json={"url": url}).json())
 
+    @patch("backend.services.products.fetch")
+    def test_product_timeout_preserves_details(self, get):
+        url = "https://example.test/top"
+        get.side_effect = [
+            (url, "text/html", b'<meta property="og:title" content="Cotton top"><meta property="og:image" content="/top.png">'),
+            TimeoutError(),
+            TimeoutError(),
+        ]
+        self.assertEqual(self.client.post("/api/product", json={"url": url}).json(),
+                         {"name": "Cotton top"})
+        self.assertEqual(self.client.post("/api/product", json={"url": url}).status_code, 422)
+
     def test_reject_nonpublic_product(self):
         for url in ("https://127.0.0.1/private", "http://example.test/private", "https://[::1]/private",
                     "https://user@example.com/private", "https://example.com:8000/private"):
